@@ -54,9 +54,10 @@ button{font-family:inherit;color:inherit;border:none;background:none;padding:0;c
 /* ② メニュー */
 .mh{font-size:28px;font-weight:800;margin:4px 0 12px 60px;display:flex;align-items:baseline;gap:14px}
 .mh small{font-size:20px;color:var(--sub);font-weight:700}
-.lcards{display:flex;gap:8px;justify-content:center}
-.lc{width:128px;height:160px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative;font-size:22px;font-weight:800}
-.lc svg{max-width:112px}
+.lcards{display:flex;gap:6px;justify-content:center}
+/* まなぶ が 8つ：1000px の はばに おさまる 大きさ。名前は 空白の ところで 2行に */
+.lc{width:114px;height:160px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:14px;gap:6px;position:relative;font-size:21px;font-weight:800;line-height:1.15;text-align:center;word-break:keep-all}
+.lc svg{max-width:100px}
 .lc .no{position:absolute;left:12px;top:8px;font-size:20px;color:var(--sub)}
 .lc.next{border:4px solid var(--kid)}
 .lc .tg{position:absolute;right:10px;top:8px;font-size:15px;font-weight:700;padding:2px 10px;border-radius:10px;border:2px solid #9aa3b5;color:#556}
@@ -218,6 +219,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .swp .pl .big{line-height:90px;font-size:80px}
 .swp .op{position:absolute;top:170px;line-height:90px}
 .swp .qa{position:absolute;left:740px;top:170px;font-size:80px;font-weight:800;line-height:90px;width:160px}
+.eq.ck{font-size:64px;align-items:flex-start;gap:18px;line-height:66px}
+.eq.ck .cb{display:flex;flex-direction:column;align-items:center;width:150px;margin-top:0}
+.eq.ck .cb svg{margin-top:-4px}
 .eq2{display:flex;flex-direction:column;gap:0;font-size:60px;line-height:1.1}
 .plate{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:4px;justify-content:center;align-content:center}
 .plate .tapme{width:64px;height:64px}
@@ -343,8 +347,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 const NOTES = [
+  ['0.11.0', 'まなぶ8「10を つくる」（さくらんぼ）が ふえたよ。じゆうに えらべるよ。'],
   ['0.10.0', 'まなぶ7「10と いくつ」（11〜20の かず）が ふえたよ。じゆうに えらべるよ。'],
   ['0.9.0', 'まなぶ6「いれかえ」が ふえたよ。'],
   ['0.8.1', 'ボールや りんごを とっても、ならびが うごかないように したよ。'],
@@ -582,7 +587,7 @@ $('quitBtn').onclick = () => {
 };
 $('doneBack').onclick = goMenu;
 // つぎへ：まなぶ は次の話へ（最後の話のあとはドリル）、ドリルは もう10もん
-$('againBtn').onclick = () => { if (doneMode === 'lesson') { if (lastLesson < LESSONS.length - 1 && !LESSONS[lastLesson + 1].extra) startLesson(lastLesson + 1); else startDrill(topOpen()); } else startDrill(nextDrillLv); };
+$('againBtn').onclick = () => { if (doneMode === 'lesson') { if (lastLesson < LESSONS.length - 1 && (!LESSONS[lastLesson + 1].extra || LESSONS[lastLesson].extra)) startLesson(lastLesson + 1); else startDrill(topOpen()); } else startDrill(nextDrillLv); };
 let doneMode = 'drill', lastLesson = 0;
 
 // ---- 読み上げ ----
@@ -629,6 +634,7 @@ const LESSONS = [
   {name:'いれかえ',   type:'swap',  rounds:[[1,4],[2,3]]},
   // extra：ひっすでは ない（まなぶ1〜6を おえると えらべる。ドリルの 鍵にも ならない）
   {name:'10と いくつ', type:'teen', rounds:[[10,3],[10,6]], extra:true},
+  {name:'10を つくる', type:'mk10', rounds:[[8,5],[9,4]], extra:true},
 ];
 const YOMI = ['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう','じゅう','じゅういち','じゅうに','じゅうさん','じゅうよん','じゅうご','じゅうろく','じゅうなな','じゅうはち','じゅうく','にじゅう'];
 const BALL = (sz=72, c='#e2473b') => `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="${c}"/><circle cx="14" cy="14" r="5" fill="#fff7"/></svg>`;
@@ -658,7 +664,10 @@ function HAND(side, up, w=190, h=200){
 const APL_G = sz => APL(sz).replace('#e2473b', '#7cc35a');   // あおりんご
 const SWAP_ICON = `<span style="display:flex;align-items:center;gap:2px">${APL(40)}<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#556" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>${APL_G(40)}</span>`;
 const TEEN_ICON = `<svg width="112" height="50" viewBox="0 0 112 50"><rect x="2" y="2" width="76" height="46" rx="4" fill="#fff" stroke="#556" stroke-width="3"/><path d="M2 25H78M17.2 2V48M32.4 2V48M47.6 2V48M62.8 2V48" stroke="#c9cfd8" stroke-width="2"/>${Array.from({length:10},(_,i)=>`<circle cx="${9.6+(i%5)*15.2}" cy="${i<5?13.5:36.5}" r="5.5" fill="#e2473b"/>`).join('')}${[0,1,2].map(i=>`<circle cx="${94+(i%2)*12}" cy="${i<2?16:34}" r="5.5" fill="#f28b7f"/>`).join('')}</svg>`;
-const LICON = [APL(60), BIRD(60), FROG(64), HAND('R',2,60,70), TF_ICON, SWAP_ICON, TEEN_ICON];
+const MK10_ICON = `<svg width="112" height="50" viewBox="0 0 112 50"><rect x="2" y="2" width="76" height="46" rx="4" fill="#fff" stroke="#556" stroke-width="3"/><path d="M2 25H78M17.2 2V48M32.4 2V48M47.6 2V48M62.8 2V48" stroke="#c9cfd8" stroke-width="2"/>${Array.from({length:10},(_,i)=>`<circle cx="${9.6+(i%5)*15.2}" cy="${i<5?13.5:36.5}" r="5.5" fill="${i<8?'#e2473b':'#f28b7f'}"/>`).join('')}${[0,1,2].map(i=>`<circle cx="${94+(i%2)*12}" cy="${i<2?16:34}" r="5.5" fill="#e2473b"/>`).join('')}</svg>`;
+// さくらんぼ：n を x と y に わける 図（式の b の 下に つける）
+const CHERRY = (x, y) => `<svg width="150" height="78" viewBox="0 0 150 78"><path d="M75 2L32 40M75 2L118 40" stroke="#556" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="52" r="24" fill="#fff" stroke="#556" stroke-width="3"/><circle cx="118" cy="52" r="24" fill="#fff" stroke="#556" stroke-width="3"/><text x="32" y="64" text-anchor="middle" font-size="34" font-weight="800" fill="#2d3142">${x}</text><text x="118" y="64" text-anchor="middle" font-size="34" font-weight="800" fill="#2d3142">${y}</text></svg>`;
+const LICON = [APL(60), BIRD(60), FROG(64), HAND('R',2,60,70), TF_ICON, SWAP_ICON, TEEN_ICON, MK10_ICON];
 
 function drawLessonCards(){
   const done = lessonsDone(), next = nextLesson();
@@ -806,6 +815,22 @@ function draw(){
                       : `また 10こ いっぱい。じゅう、の つづきから かぞえよう`);
   }
 
+  if (L.type === 'mk10'){
+    // 10を つくる：はこが いっぱいに なるまで いれる。のこりは トレーに のこす（ならびは うごかない）
+    const need = 10 - a;
+    sc.innerHTML = TF(a, LN.got) + `<div class="arrow">←</div><div class="tray">${Array.from({length:b},(_,i)=>LN.taken.has('t'+i) ? '<div class="slot"></div>' : phase === 'act' ? `<button class="ballb" data-ball data-i="${i}">${BALL(64)}</button>` : `<div class="ballb">${BALL(64)}</div>`).join('')}</div>`;
+    sc.querySelectorAll('[data-ball]').forEach(e => e.onclick = () => {
+      if (LN.phase !== 'act') return;
+      LN.acted = true; LN.got++; LN.taken.add('t' + e.dataset.i);
+      speak(YOMI[a + LN.got]);                 // つづきから かぞえる
+      if (LN.got === need){ LN.phase = 'ask'; draw(); setTimeout(() => say(`10が できた！ のこりは ${b - need}こ。ぜんぶで いくつ？`), 600); }
+      else draw();
+    });
+    if (phase === 'act' && LN.got === 0)
+      say(LN.ri === 0 ? `はこに ${a}こ、おさらに ${b}こ。ボールを タッチして、はこを いっぱいに しよう`
+                      : `いま ${a}こ。あと いくつで 10 かな？ ボールを タッチして、はこを いっぱいに しよう`);
+  }
+
   if (L.type === 'frame'){
     // トレーは最後まで出しておき、取った場所は空けたまま（はこ も トレー も動かない）
     sc.innerHTML = TF(a, LN.got) + `<div class="arrow">←</div><div class="tray">${Array.from({length:b},(_,i)=>LN.taken.has('t'+i) ? '<div class="slot"></div>' : `<button class="ballb" data-ball data-i="${i}">${BALL(64)}</button>`).join('')}</div>`;
@@ -838,6 +863,8 @@ function draw(){
       ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div>${b} <span class="plus">+</span> ${a} = ${s}</div></div>`
       : L.type === 'teen'
       ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div style="font-size:40px">${s} は 10 と ${b}</div></div>`
+      : L.type === 'mk10'
+      ? `<div class="eq ck num pop"><span>${a}</span><span class="plus">+</span><span class="cb"><span>${b}</span>${CHERRY(10-a, b-(10-a))}</span><span>=</span><span>${s}</span></div>`
       : `<div class="eq num pop">${a}<span class="plus">+</span>${b}<span>=</span>${s}</div>`;
     act.innerHTML = `${eqHtml}<button class="nextb" id="lnNext">${last?'できた！':'つぎへ'}</button>`;
     $('lnNext').onclick = () => { if (last) finishLesson(); else { LN.ri++; startRound(); } };
@@ -851,6 +878,7 @@ function eqText(){
   if (t === 'line')  return `${a} から ${b} すすむと ${s}。${tail}`;
   if (t === 'swap')  return `いれかえても ぜんぶで ${s}こ。${a} たす ${b} と、${b} たす ${a} は、おなじ こたえ だね`;
   if (t === 'teen')  return `10 と ${b} で ${s}。${s} は、10の はこ ひとつ と ${b}こ だね`;
+  if (t === 'mk10')  return `${a} と ${10-a} で 10。10 と ${b-(10-a)} で ${s}。しきで かくと、${a} たす ${b} は ${s}`;
   if (t === 'frame') return `${a} と ${b} で 10。うえの れつも したの れつも 5こずつ だね`;
   return `${a}ほん と ${b}ほん で ${s}ほん。${tail}`;
 }
