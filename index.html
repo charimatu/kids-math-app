@@ -229,8 +229,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .cbox{width:320px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .cbox .cl{font-size:26px;font-weight:800;color:#6b4426;margin-top:-8px}
 .ctray{border-radius:24px;background:#eef1f5;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
-.crow{display:flex;gap:2px;height:52px}
-.coinb,.cslot{width:50px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.cscene{display:flex;align-items:center;gap:24px}
+.crow{display:flex;gap:2px;height:60px}
+.coinb,.cslot{width:58px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .eq2{display:flex;flex-direction:column;gap:0;font-size:60px;line-height:1.1}
 .plate{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:4px;justify-content:center;align-content:center}
 .plate .tapme{width:64px;height:64px}
@@ -356,8 +357,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.13.0';
+const VERSION = '0.13.1';
 const NOTES = [
+  ['0.13.1', '1えんだまを すこし おおきく したよ。'],
   ['0.13.0', 'まなぶ10「10えんだま」が ふえたよ。1えんだま 10まいで 10えんだま 1まい。'],
   ['0.12.1', 'ホームの アイコンから ひらくと、がめん いっぱいに ひろがるように したよ。'],
   ['0.12.0', 'まなぶ9「10を こえる」（かずのせん）が ふえたよ。まなぶ の ならびを 2だんに したよ。'],
@@ -841,9 +843,9 @@ function draw(){
     // 10えんだま：1えんだまを 10まい はこに いれると、10えんだま 1まいに かわる。のこりは その ばしょに のこす
     const box = LN.ten
       ? `<div class="cbox pop">${COIN10(150)}<div class="cl">10えん</div></div>`
-      : `<div class="tf" style="grid-template-columns:repeat(5,62px);grid-template-rows:repeat(2,62px)">${Array.from({length:10},(_,i)=>`<div>${i<LN.got?COIN1(48):''}</div>`).join('')}</div>`;
-    const grp = (n, g) => `<div class="crow">${Array.from({length:n},(_,i)=>LN.taken.has(g+i) ? '<div class="cslot"></div>' : phase === 'act' && LN.got < 10 ? `<button class="coinb" data-coin="${g}${i}">${COIN1(46)}</button>` : `<div class="coinb">${COIN1(46)}</div>`).join('')}</div>`;
-    sc.innerHTML = `${box}<div class="arrow">←</div><div class="ctray">${grp(a,'a')}${grp(b,'b')}</div>`;
+      : `<div class="tf" style="grid-template-columns:repeat(5,62px);grid-template-rows:repeat(2,62px)">${Array.from({length:10},(_,i)=>`<div>${i<LN.got?COIN1(54):''}</div>`).join('')}</div>`;
+    const grp = (n, g) => `<div class="crow">${Array.from({length:n},(_,i)=>LN.taken.has(g+i) ? '<div class="cslot"></div>' : phase === 'act' && LN.got < 10 ? `<button class="coinb" data-coin="${g}${i}">${COIN1(54)}</button>` : `<div class="coinb">${COIN1(54)}</div>`).join('')}</div>`;
+    sc.innerHTML = `<div class="cscene">${box}<div class="arrow">←</div><div class="ctray">${grp(a,'a')}${grp(b,'b')}</div></div>`;
     sc.querySelectorAll('[data-coin]').forEach(e => e.onclick = () => {
       if (LN.phase !== 'act' || LN.got >= 10) return;
       LN.acted = true; LN.got++; LN.taken.add(e.dataset.coin);
