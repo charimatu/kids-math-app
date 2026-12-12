@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fdf8ef">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>たしざん</title>
 <meta name="claude:search" content="Preschool addition drill for two children on a shared tablet. Pick who is playing, then answer ten picture-supported sums with big number buttons; apples help count and questions can be read aloud. Each session is logged on the device. Soft pastel landscape layout with large digits.">
 <style>
@@ -317,8 +322,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const NOTES = [
+  ['0.8.0', 'Wi-Fi が なくても ひらけるように なったよ。'],
   ['0.7.0', 'おうちのひと の がめんを すこし かえました。'],
   ['0.6.0', 'ドリルに だん が できたよ。まなぶ を ぜんぶ おわると ドリルが ひらくよ。'],
   ['0.5.0', 'こえの オン・オフと、もういちど よむ ボタンを わけたよ。'],
@@ -885,6 +891,7 @@ function tabBk(){
     <div class="note" style="font-size:17px;margin-bottom:10px">記録はこのタブレットのChromeの中にだけあります。閲覧データを消す・Chromeを入れ直すと消えるので、ときどき書き出してください。</div>
     <div class="bkrow"><button class="bkb btn3d" id="bkSave">ファイルに書き出す</button><button class="bkb btn3d" id="bkCopy">文字でコピー</button>
       <span class="note num">前回：${le ? fdt(le) : 'まだ ありません'}</span></div>
+    <div class="note">記録を消されにくくする設定：${DB.meta.persist === true ? 'オン' : DB.meta.persist === false ? 'オフ（ブラウザが許可しませんでした）' : '確認中'}</div>
     <div class="note" id="bkMsg" style="min-height:24px"></div>
     <h4 style="margin-top:16px">書き出したファイルを読みこむ</h4>
     <div class="note" style="font-size:17px;margin-bottom:10px">別のタブレットに移すときや、消えてしまったときに使います。<b>いまの記録は、読みこんだ内容に置きかわります。</b></div>
@@ -966,6 +973,14 @@ function tabVisits(){
       return `<tr><td>${fdt(v.in)}</td><td>${out}</td><td>${stay}</td><td>${did}</td></tr>`;
     }).join('') + '</table><div class="note">「見ただけ」はタブを開いて見たとき。設定を変えたときは、その内容がここに出ます（設定は今後追加）。</div>';
 }
+
+// ---- オフライン対応 ----
+// Service Worker：一度ひらけば、Wi-Fiなしでも ひらける（公開ページのときだけ動く）
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+// 記録を ブラウザに勝手に消されにくくする
+try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(ok => { DB.meta.persist = ok; save(DB); }).catch(() => {}); }catch(e){}
 
 // テスト用
 window.__km = {get db(){return DB;}, get run(){return run;}, get ln(){return LN;}};
