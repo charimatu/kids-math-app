@@ -1,5 +1,5 @@
 // オフライン用（Service Worker）。版を上げたら CACHE の名前も変える。
-const CACHE = 'kids-math-v0.8.0';
+const CACHE = 'kids-math-v0.8.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

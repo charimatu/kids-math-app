@@ -199,7 +199,11 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .tf div:nth-child(5n){border-right:none}.tf div:nth-child(5n+1){border-left:none}
 .tf div:nth-child(-n+5){border-top:none}.tf div:nth-child(n+6){border-bottom:none}
 .tf div:nth-child(5){border-right:none}
-.tray{width:250px;min-height:150px;border-radius:24px;background:#eef1f5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:12px}
+/* トレー：大きさ固定。取ったボールの場所は空いたまま */
+.tray{width:330px;height:174px;border-radius:24px;background:#eef1f5;display:grid;grid-template-columns:repeat(4,72px);grid-auto-rows:72px;gap:6px;align-content:center;justify-content:center;padding:12px}
+.slot{width:72px;height:72px}
+.plate{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:4px;justify-content:center;align-content:center}
+.plate .tapme{width:64px;height:64px}
 .ballb{width:72px;height:72px;display:flex;align-items:center;justify-content:center;border-radius:50%}
 
 #notes{position:absolute;inset:0;background:var(--bg);display:none;padding:40px 60px;font-size:22px;line-height:1.7}
@@ -322,8 +326,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 const NOTES = [
+  ['0.8.1', 'ボールや りんごを とっても、ならびが うごかないように したよ。'],
   ['0.8.0', 'Wi-Fi が なくても ひらけるように なったよ。'],
   ['0.7.0', 'おうちのひと の がめんを すこし かえました。'],
   ['0.6.0', 'ドリルに だん が できたよ。まなぶ を ぜんぶ おわると ドリルが ひらくよ。'],
@@ -650,7 +655,7 @@ function startLesson(i){
 }
 function startRound(){
   const [a,b] = LESSONS[LN.i].rounds[LN.ri];
-  Object.assign(LN, {a, b, s:a+b, phase:'act', ra:a, rb:b, got:0, pos:a, hops:0, R:0, Lh:0});
+  Object.assign(LN, {a, b, s:a+b, phase:'act', ra:a, rb:b, taken:new Set(), got:0, pos:a, hops:0, R:0, Lh:0});
   draw();
 }
 function say(t){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); speak(t); }
@@ -660,12 +665,14 @@ function draw(){
   const L = LESSONS[LN.i], {a,b,s,phase} = LN, sc = $('lnScene'), act = $('lnAct');
   act.innerHTML = '';
   if (L.type === 'merge'){
-    const plate = (n, side) => `<div class="plate">${Array.from({length:n},()=>`<button class="tapme" data-mv="${side}">${APL(60)}</button>`).join('')}</div>`;
-    sc.innerHTML = plate(LN.ra,'a') + plate(LN.rb,'b') + `<div class="arrow">→</div><div class="basket">${BASKET}${APL(50).repeat(LN.got)}</div>`;
+    // 最初の数だけ場所を用意し、取った場所は空けたまま（ならびが動かない）
+    const plate = (n, side) => `<div class="plate">${Array.from({length:n},(_,i)=>LN.taken.has(side+i) ? '<div class="slot"></div>' : `<button class="tapme" data-mv="${side}" data-i="${i}">${APL(60)}</button>`).join('')}</div>`;
+    sc.innerHTML = plate(a,'a') + plate(b,'b') + `<div class="arrow">→</div><div class="basket">${BASKET}${APL(50).repeat(LN.got)}</div>`;
     sc.querySelectorAll('[data-mv]').forEach(e => e.onclick = () => {
       if (LN.phase !== 'act') return;
       LN.acted = true;
       if (e.dataset.mv === 'a') LN.ra--; else LN.rb--;
+      LN.taken.add(e.dataset.mv + e.dataset.i);
       LN.got++;
       if (LN.got === s) LN.phase = 'ask';
       draw();
@@ -723,12 +730,11 @@ function draw(){
   }
 
   if (L.type === 'frame'){
-    const left = b - LN.got;
-    sc.innerHTML = TF(a, LN.got) + (phase === 'act'
-      ? `<div class="arrow">←</div><div class="tray">${Array.from({length:left},()=>`<button class="ballb" data-ball>${BALL(64)}</button>`).join('')}</div>` : '');
+    // トレーは最後まで出しておき、取った場所は空けたまま（はこ も トレー も動かない）
+    sc.innerHTML = TF(a, LN.got) + `<div class="arrow">←</div><div class="tray">${Array.from({length:b},(_,i)=>LN.taken.has('t'+i) ? '<div class="slot"></div>' : `<button class="ballb" data-ball data-i="${i}">${BALL(64)}</button>`).join('')}</div>`;
     sc.querySelectorAll('[data-ball]').forEach(e => e.onclick = () => {
       if (LN.phase !== 'act') return;
-      LN.acted = true; LN.got++;
+      LN.acted = true; LN.got++; LN.taken.add('t' + e.dataset.i);
       speak(YOMI[a + LN.got]);                 // つづきから かぞえる
       if (LN.got === b){ LN.phase = 'ask'; draw(); setTimeout(() => say(`はこが いっぱい！ ボールを いくつ いれた？`), 600); }
       else draw();
