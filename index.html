@@ -69,6 +69,16 @@ button{font-family:inherit;color:inherit;border:none;background:none;padding:0;c
 .dcards{display:flex;gap:16px;justify-content:center}
 .dv{width:220px;height:132px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
 .dv.next{border:4px solid var(--kid)}
+.dcards.many{gap:8px}
+.dcards.many .dv{width:124px;justify-content:flex-end;padding-bottom:8px}
+.dcards.many .dv .no{font-size:24px;margin-top:0}
+.dcards.many .dv .ds{font-size:13px;line-height:1.2}
+.dcards.many .dv .pic{height:34px}
+.dcards.many .dv .pic svg{max-width:90px;max-height:34px}
+.dcards.many .dv .tg{font-size:12px;padding:0 6px;top:5px;right:6px}
+.dcards.many .dv .lk{top:6px;right:8px}
+.dcards.many .dv .pp{left:8px;top:8px;gap:3px}
+.dcards.many .dv .pp i{width:11px;height:11px}
 .dv .no{font-size:28px;font-weight:800;margin-top:10px;line-height:1.1}
 .dv .pic{height:40px;display:flex;align-items:center;gap:2px;font-size:30px;font-weight:800;color:#556}
 .dv .ds{font-size:17px;font-weight:700;color:var(--sub);line-height:1.3}
@@ -77,7 +87,8 @@ button{font-family:inherit;color:inherit;border:none;background:none;padding:0;c
 .dv .pp{position:absolute;left:12px;top:12px;display:flex;gap:5px}
 .dv .pp i{width:14px;height:14px;border-radius:50%;border:2px solid var(--kid)}
 .dv .pp i.f{background:var(--kid)}
-.mh .rule{font-size:16px;color:var(--sub);font-weight:700;margin-left:auto;margin-right:60px}
+.mh .rule{font-size:15px;color:var(--sub);font-weight:700;margin-left:auto;margin-right:40px}
+.mh,.mh small,.mh .td,.mh .rule{white-space:nowrap}
 .mh .td{display:flex;align-items:center;gap:4px;font-size:18px;color:var(--sub)}
 .cat{width:280px;height:260px;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:38px;font-weight:800}
 .cat .ic{font-size:64px;font-weight:800;color:#556}
@@ -111,6 +122,15 @@ button{font-family:inherit;color:inherit;border:none;background:none;padding:0;c
 .ans.ok{border:5px solid var(--ok);color:var(--ink)}
 .ans .ring{position:absolute;inset:-22px;border:8px solid var(--ok);border-radius:50%;opacity:.85}
 .pad{display:flex;justify-content:center;gap:10px;margin-top:40px}
+/* こたえ 20まで（だん5〜7） */
+#s-drill.d20 .q{height:240px}
+#s-drill.d20 .apples{width:220px;min-height:92px}
+#s-drill.d20 .big{font-size:96px;width:140px;line-height:130px}
+#s-drill.d20 .op{line-height:130px}
+#s-drill.d20 .ans{width:170px;height:124px;font-size:96px}
+#s-drill.d20 .pad{flex-direction:column;align-items:center;gap:10px;margin-top:8px}
+#s-drill.d20 .prow{display:flex;gap:8px}
+#s-drill.d20 .k{height:76px;font-size:44px}
 .k{height:104px;font-size:56px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .msg{text-align:center;font-size:30px;font-weight:700;height:40px;margin-top:6px;color:var(--sub)}
 .shake{animation:shake .35s}
@@ -364,8 +384,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const NOTES = [
+  ['0.15.0', 'ドリルに だん5〜7（こたえ 20まで）が ふえたよ。'],
   ['0.14.0', 'おうちのひと の がめんを すこし かえました。'],
   ['0.13.1', '1えんだまを すこし おおきく したよ。'],
   ['0.13.0', 'まなぶ10「10えんだま」が ふえたよ。1えんだま 10まいで 10えんだま 1まい。'],
@@ -400,6 +421,10 @@ const LEVELS = [
   {pic:true,  max:10, d:'りんご つき', r:'こたえ 10まで'},
   {pic:false, max:5,  d:'すうじ だけ', r:'こたえ 5まで'},
   {pic:false, max:10, d:'すうじ だけ', r:'こたえ 10まで'},
+  // こたえ 20まで（kind：ten＝10+いくつ、carry＝こたえ 11〜20）。pic:'tf'＝10のはこ の え
+  {pic:'tf',  max:20, kind:'ten',   d:'10のはこ つき', r:'10 + いくつ'},
+  {pic:'tf',  max:20, kind:'carry', d:'10のはこ つき', r:'こたえ 20まで'},
+  {pic:false, max:20, kind:'carry', d:'すうじ だけ',   r:'こたえ 20まで'},
 ];
 const PASS_FT = 8, PASS_N = 2;
 
@@ -511,9 +536,10 @@ const LOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke
 function drawLevelCards(){
   const top = topOpen(), lessonsOk = nextLesson() < 0;
   $('ruleTxt').textContent = lessonsOk ? `${PASS_FT}もん いっぱつ せいかい を ${PASS_N}かい で つぎの だんが ひらくよ` : 'まなぶ を ぜんぶ おわると ひらくよ';
+  $('dcards').classList.toggle('many', showCfg(kid.id).lvN > 4);
   $('dcards').innerHTML = LEVELS.slice(0, showCfg(kid.id).lvN).map((L,i) => {
     const open = levelOpen(i), cleared = passCount(i) >= PASS_N, pc = Math.min(passCount(i), PASS_N);
-    const pic = L.pic ? APPLE.replace(/width="44" height="44"/,'width="34" height="34"').repeat(2) : '<span class="num">1+2</span>';
+    const pic = L.pic === 'tf' ? (L.kind === 'ten' ? TEEN_ICON : MK10_ICON) : L.pic ? APPLE.replace(/width="44" height="44"/,'width="34" height="34"').repeat(2) : `<span class="num">${L.max > 10 ? '8+5' : '1+2'}</span>`;
     return `<button class="dv btn3d${open ? (i===top && !cleared ? ' next' : '') : ' locked'}" data-lv="${i}" ${open?'':'disabled'}>
       ${open ? (cleared ? '<span class="tg">できた</span>' : `<span class="pp">${'<i class="f"></i>'.repeat(pc)}${'<i></i>'.repeat(PASS_N-pc)}</span>`) : `<span class="lk">${LOCK}</span>`}
       <span class="no num">だん${i+1}</span><span class="pic">${pic}</span><span class="ds">${L.d}<br>${L.r}</span></button>`;
@@ -523,16 +549,19 @@ function drawLevelCards(){
 function isToday(t){ const a=new Date(t), b=new Date(); return a.toDateString()===b.toDateString(); }
 function refreshToday(){
   const n = DB.logs.filter(l => l.kid===kid.id && l.kind!=='lesson' && l.completed && isToday(l.start)).length;
-  $('todayTxt').innerHTML = n ? `きょう ${n}かい ${STAMP(kid.color).replace(/width="40" height="40"/,'width="22" height="22"').repeat(Math.min(n, 8))}` : '';
+  $('todayTxt').innerHTML = n ? `きょう ${n}かい ${STAMP(kid.color).replace(/width="40" height="40"/,'width="22" height="22"').repeat(Math.min(n, 5))}` : '';
 }
 
 // ---- ③ ドリル ----
 let run = null; // いま解いているドリル
-function makeQuestions(maxSum){
+function makeQuestions(maxSum, kind){
   const qs = []; let last = '';
+  const r = (lo, hi) => lo + Math.floor(Math.random()*(hi-lo+1));
   while (qs.length < N_Q){
-    const s = 2 + Math.floor(Math.random()*(maxSum-1));      // こたえ 2〜maxSum
-    const a = 1 + Math.floor(Math.random()*(s-1));            // 1〜s-1
+    let s, a;
+    if (kind === 'ten'){ a = 10; s = 10 + r(1,10); }                       // 10 + 1〜10
+    else if (kind === 'carry'){ s = r(11,20); a = r(s-10, 10); }        // こたえ 11〜20 を ひとしく。たす数は どちらも 10まで
+    else { s = r(2, maxSum); a = r(1, s-1); }                             // こたえ 2〜maxSum
     const key = a+'+'+(s-a);
     if (key === last) continue;                                // 同じ問題を続けない
     last = key; qs.push({a, b:s-a});
@@ -544,11 +573,15 @@ function startDrill(lv){
   if (lv === undefined) lv = topOpen();
   const LV = LEVELS[lv];
   // 記録はボタンを押したときに作る
-  run = {kid:kid.id, level:lv, pic:LV.pic, topBefore:topOpen(), start:Date.now(), qs:makeQuestions(LV.max), i:0, items:[], qStart:0, tries:0, lock:false};
+  run = {kid:kid.id, level:lv, pic:LV.pic, topBefore:topOpen(), start:Date.now(), qs:makeQuestions(LV.max, LV.kind), i:0, items:[], qStart:0, tries:0, lock:false};
   // 答えのボタン：0〜その子の最大
-  const max = LV.max, w = Math.min(110, Math.floor((940 - 10*max)/(max+1)));
-  $('pad').innerHTML = Array.from({length:max+1}, (_,n) =>
-    `<button class="k btn3d num" data-n="${n}" style="width:${w}px">${n}</button>`).join('');
+  // こたえ 20まで は 2だん（0〜10 ／ 11〜20）。すうじの 大きさは その だんの 中で そろえる
+  const max = LV.max, wide = max > 10;
+  $('s-drill').classList.toggle('d20', wide);
+  const key = n => `<button class="k btn3d num" data-n="${n}" style="width:${wide ? 76 : Math.min(110, Math.floor((940 - 10*max)/(max+1)))}px">${n}</button>`;
+  const nums = a => a.map(key).join('');
+  const all = Array.from({length:max+1}, (_,n) => n);
+  $('pad').innerHTML = wide ? `<div class="prow">${nums(all.slice(0,11))}</div><div class="prow">${nums(all.slice(11))}</div>` : nums(all);
   document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => answer(+b.dataset.n));
   $('prog').innerHTML = '<div class="dot"></div>'.repeat(N_Q);
   drawVoice();
@@ -558,7 +591,8 @@ function startDrill(lv){
 function showQ(){
   const q = run.qs[run.i];
   $('na').textContent = q.a; $('nb').textContent = q.b;
-  $('ap1').innerHTML = run.pic ? APPLE.repeat(q.a) : ''; $('ap2').innerHTML = run.pic ? APPLE.repeat(q.b) : '';
+  const pic = n => run.pic === 'tf' ? TF(n, 0, 20) : run.pic ? APPLE.repeat(n) : '';
+  $('ap1').innerHTML = pic(q.a); $('ap2').innerHTML = pic(q.b);
   const box = $('ansBox'); box.className = 'ans num'; box.textContent = '';
   $('msg').textContent = '';
   document.querySelectorAll('.dot').forEach((d,j) => d.classList.toggle('d', j < run.i));
@@ -1169,7 +1203,10 @@ function tabShow(){
 }
 function setShow(id, k, v, txt){
   DB.show[id] = Object.assign(showCfg(id), {[k]: v}); save(DB);
-  act(`みせる：${kidOf(id).name} ${txt}`);
+  // おなじ子・おなじ項目を つづけて かえたら、したこと は さいごの 値 1つに まとめる
+  const t = `みせる：${kidOf(id).name} ${txt}`, head = t.slice(0, t.indexOf('→') + 1);
+  if (visit && visit.acts.length && visit.acts[visit.acts.length-1].startsWith(head)) visit.acts.pop();
+  act(t);
   openTab('show', true);
 }
 function bindShow(){
@@ -1207,7 +1244,7 @@ function tabVisits(){
       const did = now ? '' : v.acts.length ? v.acts.join('・') : (v.views.length ? '見ただけ' : '<span class="tag dash">何もせず退出</span>');
       const out = now ? '<span class="tag me">いま</span>' : v.out ? fdt(v.out) + (v.how === 'とじた' ? '（閉じた）' : '') : '記録なし';
       return `<tr><td>${fdt(v.in)}</td><td>${out}</td><td>${stay}</td><td>${did}</td></tr>`;
-    }).join('') + '</table><div class="note">「見ただけ」はタブを開いて見たとき。設定を変えたときは、その内容がここに出ます（設定は今後追加）。</div>';
+    }).join('') + '</table><div class="note">「見ただけ」はタブを開いて見たとき。設定を変えたときは、その内容がここに出ます。</div>';
 }
 
 // ---- オフライン対応 ----
