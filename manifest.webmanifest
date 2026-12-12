@@ -3,7 +3,7 @@
   "short_name": "たしざん",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#fdf8ef",
   "theme_color": "#fdf8ef",
