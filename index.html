@@ -158,6 +158,13 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .tag{display:inline-block;padding:2px 10px;border-radius:10px;font-size:15px;font-weight:700;border:2px solid #ccd;color:#667}
 .tag.me{border-color:#556;color:#334}
 .tag.dash{border-style:dashed}
+.shrow{display:flex;align-items:center;gap:8px}
+.shb{height:48px;padding:0 18px;font-size:19px;font-weight:700;color:#667}
+.shb.on{border:3px solid #556;color:var(--ink);background:#fff}
+.shb:not(.on):not(.sq){background:#f1f3f6;box-shadow:none}
+.shb.sq{width:56px;padding:0;font-size:26px}
+.shb:disabled{opacity:.35}
+.shv{min-width:120px;text-align:center;font-size:21px;font-weight:800}
 .kd{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .empty{color:#99a;padding:20px 0}
 .note{font-size:15px;color:var(--sub);margin-top:6px}
@@ -357,8 +364,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.13.1';
+const VERSION = '0.14.0';
 const NOTES = [
+  ['0.14.0', 'おうちのひと の がめんを すこし かえました。'],
   ['0.13.1', '1えんだまを すこし おおきく したよ。'],
   ['0.13.0', 'まなぶ10「10えんだま」が ふえたよ。1えんだま 10まいで 10えんだま 1まい。'],
   ['0.12.1', 'ホームの アイコンから ひらくと、がめん いっぱいに ひろがるように したよ。'],
@@ -411,6 +419,7 @@ function norm(d){
   d.visits = d.visits || []; // おうちのひと の入室 {in, out, how, views:[], acts:[]}
   d.logs.forEach(l => { if (!l.subj) l.subj = 'add'; });  // 教科（今は たしざん のみ）
   d.meta = d.meta || {};     // lastExport：さいごに書き出した時刻
+  d.show = d.show || {};     // おうちのひと が きめる「どこまで みせるか」 {kid:{extra:true|false, lvN:みせる だんの数}}
   return d;
 }
 function save(d){ try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} }
@@ -488,14 +497,21 @@ function goMenu(){ refreshToday(); drawLessonCards(); drawLevelCards(); drawVoic
 function lessonsDone(){ return new Set(DB.logs.filter(l => l.kid===kid.id && l.kind==='lesson' && l.completed).map(l => l.lesson)); }
 // ひっすの まなぶ（extra でない もの）で、まだの いちばん はじめ
 function nextLesson(){ const d = lessonsDone(); return LESSONS.findIndex((L,i) => !L.extra && !d.has(i)); }
+// どこまで みせるか（おうちのひと が きめる）。きめていなければ：おねえちゃん＝ぜんぶ、おとうと＝もっと かくす・だん4 まで
+const SHOW_DEF = {ane:{extra:true, lvN:99}, oto:{extra:false, lvN:4}};
+function showCfg(id){
+  const d = SHOW_DEF[id] || {extra:true, lvN:99}, c = DB.show[id] || {};
+  return {extra: c.extra ?? d.extra, lvN: Math.max(1, Math.min(c.lvN ?? d.lvN, LEVELS.length))};
+}
 function passCount(lv){ return DB.logs.filter(l => l.kid===kid.id && l.kind!=='lesson' && l.level===lv && l.completed && l.firstTry>=PASS_FT).length; }
 function levelOpen(lv){ return nextLesson() < 0 && (lv === 0 || passCount(lv-1) >= PASS_N); }
-function topOpen(){ let t = 0; while (t+1 < LEVELS.length && levelOpen(t+1)) t++; return t; }
+// みせている だんの なかで いちばん うえの ひらいた だん（かくした だんは ひらいたよ も ださない）
+function topOpen(){ const n = showCfg(kid.id).lvN; let t = 0; while (t+1 < n && levelOpen(t+1)) t++; return t; }
 const LOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#99a" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function drawLevelCards(){
   const top = topOpen(), lessonsOk = nextLesson() < 0;
   $('ruleTxt').textContent = lessonsOk ? `${PASS_FT}もん いっぱつ せいかい を ${PASS_N}かい で つぎの だんが ひらくよ` : 'まなぶ を ぜんぶ おわると ひらくよ';
-  $('dcards').innerHTML = LEVELS.map((L,i) => {
+  $('dcards').innerHTML = LEVELS.slice(0, showCfg(kid.id).lvN).map((L,i) => {
     const open = levelOpen(i), cleared = passCount(i) >= PASS_N, pc = Math.min(passCount(i), PASS_N);
     const pic = L.pic ? APPLE.replace(/width="44" height="44"/,'width="34" height="34"').repeat(2) : '<span class="num">1+2</span>';
     return `<button class="dv btn3d${open ? (i===top && !cleared ? ' next' : '') : ' locked'}" data-lv="${i}" ${open?'':'disabled'}>
@@ -699,7 +715,7 @@ function drawLessonCards(){
   };
   const ids = ex => LESSONS.map((L,i) => i).filter(i => !!LESSONS[i].extra === ex);
   $('lcards').innerHTML = `<div class="lrow"><span class="ll"></span>${ids(false).map(card).join('')}</div>`
-                        + `<div class="lrow"><span class="ll">もっと</span>${ids(true).map(card).join('')}</div>`;
+                        + (showCfg(kid.id).extra ? `<div class="lrow"><span class="ll">もっと</span>${ids(true).map(card).join('')}</div>` : '');
   document.querySelectorAll('[data-ln]').forEach(b => b.onclick = () => startLesson(+b.dataset.ln));
 }
 
@@ -1010,7 +1026,7 @@ document.querySelector('#s-pin [data-go]').addEventListener('click', () => {
 });
 
 // ---- ⑥ おうちのひと（中） ----
-const TABS = [['sum','まとめ'],['kids','こどもの きろく'],['pins','ばんごう'],['visits','にゅうしつ'],['bk','バックアップ']];
+const TABS = [['sum','まとめ'],['kids','こどもの きろく'],['show','みせる'],['pins','ばんごう'],['visits','にゅうしつ'],['bk','バックアップ']];
 let visit = null;
 const W = '日月火水木金土';
 const two = n => String(n).padStart(2,'0');
@@ -1039,8 +1055,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && vis
 function openTab(id, first){
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   if (!first && visit && visit.views[visit.views.length-1] !== id){ visit.views.push(id); save(DB); }
-  $('panel').innerHTML = ({sum:tabSum, kids:tabKids, pins:tabPins, visits:tabVisits, bk:tabBk})[id]();
+  $('panel').innerHTML = ({sum:tabSum, kids:tabKids, show:tabShow, pins:tabPins, visits:tabVisits, bk:tabBk})[id]();
   if (id === 'bk') bindBk();
+  if (id === 'show') bindShow();
   $('panel').scrollTop = 0;
 }
 // 前回の入室（今回より前で、いちばん新しいもの）
@@ -1137,6 +1154,33 @@ function visitTxt(v){
   const did = v.acts.length ? v.acts.join('・') : (v.views.length ? '見ただけ（' + v.views.map(x => (TABS.find(t => t[0]===x)||[,x])[1]).join('→') + '）' : '何もせず退出');
   const out = v.out ? (v.how === 'とじた' ? 'アプリを閉じた' : 'もどるで退出') : '退出の記録なし';
   return `いた時間 ${stay} ／ ${did} ／ ${out}`;
+}
+// ---- みせる：子どもの がめんに どこまで だすか ----
+function tabShow(){
+  const ex = LESSONS.map((L,i) => i).filter(i => LESSONS[i].extra);
+  const exTxt = ex.length ? `まなぶ${ex[0]+1}〜${ex[ex.length-1]+1}` : '';
+  const rows = KIDS.map(k => { const c = showCfg(k.id);
+    return `<tr><td>${kidLabel(k.id)}</td>
+      <td><div class="shrow"><button class="shb btn3d${c.extra?' on':''}" data-sx="${k.id}" data-v="1">みせる</button><button class="shb btn3d${c.extra?'':' on'}" data-sx="${k.id}" data-v="0">かくす</button></div></td>
+      <td><div class="shrow"><button class="shb sq btn3d" data-sl="${k.id}" data-d="-1" ${c.lvN<=1?'disabled':''}>−</button><span class="shv num">だん${c.lvN} まで</span><button class="shb sq btn3d" data-sl="${k.id}" data-d="1" ${c.lvN>=LEVELS.length?'disabled':''}>＋</button></div></td></tr>`; }).join('');
+  return `<h4>子どもの画面に どこまで出すか</h4>
+    <div class="note" style="font-size:17px;margin-bottom:10px">かくした まなぶ・だん は、子どものメニューに出ません（鍵つきでも出しません）。記録は消えません。見せる範囲の中では、今までどおりの条件で開きます。</div>
+    <table class="lg"><tr><th>子ども</th><th>まなぶ もっと（${exTxt}）</th><th>ドリル（ぜんぶで だん${LEVELS.length}）</th></tr>${rows}</table>`;
+}
+function setShow(id, k, v, txt){
+  DB.show[id] = Object.assign(showCfg(id), {[k]: v}); save(DB);
+  act(`みせる：${kidOf(id).name} ${txt}`);
+  openTab('show', true);
+}
+function bindShow(){
+  document.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => {
+    const id = b.dataset.sx, v = b.dataset.v === '1';
+    if (showCfg(id).extra !== v) setShow(id, 'extra', v, `もっと→${v ? 'みせる' : 'かくす'}`);
+  });
+  document.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => {
+    const id = b.dataset.sl, n = showCfg(id).lvN + (+b.dataset.d);
+    if (n >= 1 && n <= LEVELS.length) setShow(id, 'lvN', n, `ドリル→だん${n}まで`);
+  });
 }
 function tabKids(){
   const ls = DB.logs.slice().reverse();
