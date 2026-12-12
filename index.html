@@ -388,8 +388,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.16.0';
+const VERSION = '0.16.1';
 const NOTES = [
+  ['0.16.1', 'とけい の 2もんめの はじめの せつめいを なおしたよ。'],
   ['0.16.0', 'とけい の べんきょうが はじまったよ。まなぶ1「なんじ」。'],
   ['0.15.0', 'ドリルに だん5〜7（こたえ 20まで）が ふえたよ。'],
   ['0.14.0', 'おうちのひと の がめんを すこし かえました。'],
@@ -766,7 +767,7 @@ function CLOCKSVG(h, m, sz, nums=true){
   const R = 100, pt = (deg, r) => [Math.sin(deg*Math.PI/180)*r, -Math.cos(deg*Math.PI/180)*r];
   let t = '';
   for (let i = 0; i < 60; i++){ const [x1,y1] = pt(i*6, 92), [x2,y2] = pt(i*6, i%5 ? 87 : 82); t += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%5?'#b9bfc8':'#556'}" stroke-width="${i%5?1.5:3}"/>`; }
-  const nm = nums ? Array.from({length:12},(_,i)=>{ const [x,y] = pt((i+1)*30, 68); return `<text x="${x}" y="${y+10}" text-anchor="middle" font-size="28" font-weight="800" fill="#2d3142" stroke="#fff" stroke-width="5" paint-order="stroke">${i+1}</text>`; }).join('') : '';
+  const nm = nums ? Array.from({length:12},(_,i)=>{ const [x,y] = pt((i+1)*30, 68); return `<circle cx="${x}" cy="${y}" r="17" fill="#fff"/><text x="${x}" y="${y+10}" text-anchor="middle" font-size="28" font-weight="800" fill="#2d3142" stroke="#fff" stroke-width="5" paint-order="stroke">${i+1}</text>`; }).join('') : '';
   return `<svg width="${sz}" height="${sz}" viewBox="-105 -105 210 210"><circle r="${R}" fill="#fff" stroke="#556" stroke-width="6"/>${t}
     <g class="hh" style="transform:rotate(${(h%12)*30 + m*0.5}deg);transition:transform .5s ease"><rect x="-6" y="-52" width="12" height="60" rx="6" fill="#3b4252"/></g>
     <g style="transform:rotate(${m*6}deg)"><rect x="-3" y="-82" width="6" height="90" rx="3" fill="#3b4252"/></g>
@@ -811,10 +812,13 @@ function startLesson(i){
 }
 function startRound(){
   const [a,b] = LN.list[LN.i].rounds[LN.ri];
-  Object.assign(LN, {a, b, s:a+b, phase:'act', st:0, swapped:false, okNow:false, moving:false, ra:a, rb:b, taken:new Set(), got:0, pos:a, hops:0, R:0, Lh:0, ten:false, cur:12});
+  Object.assign(LN, {a, b, s:a+b, phase:'act', st:0, swapped:false, okNow:false, moving:false, ra:a, rb:b, taken:new Set(), got:0, pos:a, hops:0, R:0, Lh:0, ten:false, cur:12, tapped:false});
   draw();
 }
-function say(t){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); speak(t); }
+// v＝こえ だけ ちがう よみかたに するとき（とけい：がめんは 4じ、こえは よじ）
+function say(t, v){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); speak(v || t); }
+// 「◯じ」を こえ の よみかたに（よじ・しちじ・くじ）
+const jiV = t => t.replace(/(\d+)じ/g, (m, n) => JI_YOMI[+n] || m);
 $('lnSpk').onclick = () => speak($('lnTxt').textContent, true);
 
 function draw(){
@@ -942,23 +946,24 @@ function draw(){
     sc.innerHTML = CLOCKFACE(showH, 0, 270, phase === 'act');
     sc.querySelectorAll('[data-hr]').forEach(e => e.onclick = () => {
       if (LN.phase !== 'act' || LN.busy) return;
-      const n = +e.dataset.hr; LN.acted = true; LN.cur = n;
+      const n = +e.dataset.hr; LN.acted = true; LN.tapped = true; LN.cur = n;
       sc.querySelector('.hh').style.transform = `rotate(${(n % 12) * 30}deg)`;
       speak(JI_YOMI[n]);
-      if (n === a){ LN.busy = true; setTimeout(() => { if (!LN) return; LN.busy = false; say(`${a}じ！ ながい はりは 12、みじかい はりは ${a}`); }, 600);
-        setTimeout(() => { if (!LN) return; LN.phase = 'ask'; draw(); say('この とけいは なんじ？'); }, 3600); }
-      else setTimeout(() => { if (LN && LN.phase === 'act') say(`${n}じ だね。${a}じ は どこかな？`); }, 600);
+      if (n === a){ LN.busy = true; setTimeout(() => { if (!LN) return; LN.busy = false; say(`${a}じ！ ながい はりは 12、みじかい はりは ${a}`, jiV(`${a}じ！ ながい はりは 12、みじかい はりは ${a}`)); }, 600);
+        setTimeout(() => { if (!LN) return; LN.phase = 'ask'; draw(); say('この とけいは なんじ？', jiV('この とけいは なんじ？')); }, 3600); }
+      else setTimeout(() => { if (LN && LN.phase === 'act') say(`${n}じ だね。${a}じ は どこかな？`, jiV(`${n}じ だね。${a}じ は どこかな？`)); }, 600);
     });
-    if (phase === 'act' && LN.cur === 12 && !LN.acted)
-      say(LN.ri === 0 ? `ながい はりが 12 の とき、みじかい はりの すうじが なんじ。すうじを タッチして、${a}じ に しよう`
-                      : `こんどは ${a}じ に しよう。みじかい はりを ${a} に`);
+    if (phase === 'act' && !LN.tapped)
+    { const t = LN.ri === 0 ? `ながい はりが 12 の とき、みじかい はりの すうじが なんじ。すうじを タッチして、${a}じ に しよう`
+                            : `こんどは ${a}じ に しよう。みじかい はりを ${a} に`;
+      say(t, jiV(t)); }
     if (phase === 'ask'){
       const opts = [b, (b + 4) % 12 || 12, (b + 9) % 12 || 12].sort((x,y) => x-y);
       act.innerHTML = opts.map(n => `<button class="choice hc btn3d num" data-ch="${n}">${n}じ</button>`).join('');
       act.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => {
         if (LN.phase !== 'ask') return;
-        if (+e.dataset.ch === b){ LN.phase = 'eq'; draw(); speak('せいかい'); setTimeout(() => { if (LN) say(eqText()); }, 900); }
-        else { LN.wrong++; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); say('みじかい はりを みてみよう'); }
+        if (+e.dataset.ch === b){ LN.phase = 'eq'; draw(); speak('せいかい'); setTimeout(() => { if (LN) say(eqText(), jiV(eqText())); }, 900); }
+        else { LN.wrong++; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); say('みじかい はりを みてみよう', jiV('みじかい はりを みてみよう')); }
       });
     }
   }
