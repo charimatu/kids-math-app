@@ -226,6 +226,11 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .eq.ck{font-size:64px;align-items:flex-start;gap:18px;line-height:66px}
 .eq.ck .cb{display:flex;flex-direction:column;align-items:center;width:150px;margin-top:0}
 .eq.ck .cb svg{margin-top:-4px}
+.cbox{width:320px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cbox .cl{font-size:26px;font-weight:800;color:#6b4426;margin-top:-8px}
+.ctray{border-radius:24px;background:#eef1f5;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.crow{display:flex;gap:2px;height:52px}
+.coinb,.cslot{width:50px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .eq2{display:flex;flex-direction:column;gap:0;font-size:60px;line-height:1.1}
 .plate{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:4px;justify-content:center;align-content:center}
 .plate .tapme{width:64px;height:64px}
@@ -351,8 +356,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.12.1';
+const VERSION = '0.13.0';
 const NOTES = [
+  ['0.13.0', 'まなぶ10「10えんだま」が ふえたよ。1えんだま 10まいで 10えんだま 1まい。'],
   ['0.12.1', 'ホームの アイコンから ひらくと、がめん いっぱいに ひろがるように したよ。'],
   ['0.12.0', 'まなぶ9「10を こえる」（かずのせん）が ふえたよ。まなぶ の ならびを 2だんに したよ。'],
   ['0.11.0', 'まなぶ8「10を つくる」（さくらんぼ）が ふえたよ。じゆうに えらべるよ。'],
@@ -642,6 +648,7 @@ const LESSONS = [
   {name:'10と いくつ', type:'teen', rounds:[[10,3],[10,6]], extra:true},
   {name:'10を つくる', type:'mk10', rounds:[[8,5],[9,4]], extra:true},
   {name:'10を こえる', type:'line20', rounds:[[7,5],[9,6]], extra:true},
+  {name:'10えんだま', type:'coin', rounds:[[6,5],[8,6]], extra:true},
 ];
 const YOMI = ['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう','じゅう','じゅういち','じゅうに','じゅうさん','じゅうよん','じゅうご','じゅうろく','じゅうなな','じゅうはち','じゅうく','にじゅう'];
 const BALL = (sz=72, c='#e2473b') => `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="${c}"/><circle cx="14" cy="14" r="5" fill="#fff7"/></svg>`;
@@ -675,7 +682,11 @@ const MK10_ICON = `<svg width="112" height="50" viewBox="0 0 112 50"><rect x="2"
 // さくらんぼ：n を x と y に わける 図（式の b の 下に つける）
 const CHERRY = (x, y) => `<svg width="150" height="78" viewBox="0 0 150 78"><path d="M75 2L32 40M75 2L118 40" stroke="#556" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="52" r="24" fill="#fff" stroke="#556" stroke-width="3"/><circle cx="118" cy="52" r="24" fill="#fff" stroke="#556" stroke-width="3"/><text x="32" y="64" text-anchor="middle" font-size="34" font-weight="800" fill="#2d3142">${x}</text><text x="118" y="64" text-anchor="middle" font-size="34" font-weight="800" fill="#2d3142">${y}</text></svg>`;
 const LINE20_ICON = `<svg width="112" height="50" viewBox="0 0 112 50"><path d="M4 34H108" stroke="#9aa3b5" stroke-width="3"/>${[0,1,2,3,4,5,6].map(k=>`<path d="M${10+k*15.3} ${k===3?24:29}V${k===3?44:39}" stroke="${k===3?'#556':'#9aa3b5'}" stroke-width="${k===3?4:2.5}"/>`).join('')}<path d="M25.3 24Q33 6 40.6 24M40.6 24Q48 6 56 24M56 24Q63.6 6 71.3 24" stroke="#58b368" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-const LICON = [APL(60), BIRD(60), FROG(64), HAND('R',2,60,70), TF_ICON, SWAP_ICON, TEEN_ICON, MK10_ICON, LINE20_ICON];
+// おかね：ほんものの えがらは まねしない。1えん＝ぎんいろ、10えん＝こげちゃ（だいだいは「＋」せんよう なので つかわない）
+const COIN1 = (sz=56) => `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#d5d9e0" stroke="#9aa1ab" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#b9bfc8" stroke-width="1.2"/><text x="20" y="27" text-anchor="middle" font-size="19" font-weight="800" fill="#4a5060">1</text></svg>`;
+const COIN10 = (sz=56) => `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#8a5a35" stroke="#6b4426" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#a87650" stroke-width="1.2"/><text x="20" y="26.5" text-anchor="middle" font-size="16" font-weight="800" fill="#f6ead9">10</text></svg>`;
+const COIN_ICON = `<span style="display:flex;align-items:center;gap:6px">${COIN10(50)}${COIN1(36)}</span>`;
+const LICON = [APL(60), BIRD(60), FROG(64), HAND('R',2,60,70), TF_ICON, SWAP_ICON, TEEN_ICON, MK10_ICON, LINE20_ICON, COIN_ICON];
 
 function drawLessonCards(){
   const done = lessonsDone(), next = nextLesson();
@@ -701,7 +712,7 @@ function startLesson(i){
 }
 function startRound(){
   const [a,b] = LESSONS[LN.i].rounds[LN.ri];
-  Object.assign(LN, {a, b, s:a+b, phase:'act', st:0, swapped:false, okNow:false, moving:false, ra:a, rb:b, taken:new Set(), got:0, pos:a, hops:0, R:0, Lh:0});
+  Object.assign(LN, {a, b, s:a+b, phase:'act', st:0, swapped:false, okNow:false, moving:false, ra:a, rb:b, taken:new Set(), got:0, pos:a, hops:0, R:0, Lh:0, ten:false});
   draw();
 }
 function say(t){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); speak(t); }
@@ -826,6 +837,28 @@ function draw(){
                       : `また 10こ いっぱい。じゅう、の つづきから かぞえよう`);
   }
 
+  if (L.type === 'coin'){
+    // 10えんだま：1えんだまを 10まい はこに いれると、10えんだま 1まいに かわる。のこりは その ばしょに のこす
+    const box = LN.ten
+      ? `<div class="cbox pop">${COIN10(150)}<div class="cl">10えん</div></div>`
+      : `<div class="tf" style="grid-template-columns:repeat(5,62px);grid-template-rows:repeat(2,62px)">${Array.from({length:10},(_,i)=>`<div>${i<LN.got?COIN1(48):''}</div>`).join('')}</div>`;
+    const grp = (n, g) => `<div class="crow">${Array.from({length:n},(_,i)=>LN.taken.has(g+i) ? '<div class="cslot"></div>' : phase === 'act' && LN.got < 10 ? `<button class="coinb" data-coin="${g}${i}">${COIN1(46)}</button>` : `<div class="coinb">${COIN1(46)}</div>`).join('')}</div>`;
+    sc.innerHTML = `${box}<div class="arrow">←</div><div class="ctray">${grp(a,'a')}${grp(b,'b')}</div>`;
+    sc.querySelectorAll('[data-coin]').forEach(e => e.onclick = () => {
+      if (LN.phase !== 'act' || LN.got >= 10) return;
+      LN.acted = true; LN.got++; LN.taken.add(e.dataset.coin);
+      speak(YOMI[LN.got]);
+      if (LN.got === 10){
+        draw();
+        setTimeout(() => { if (!LN) return; LN.ten = true; draw(); say('10まい あつまった！ 10えんだま 1まいに こうかん'); }, 700);
+        setTimeout(() => { if (!LN) return; LN.phase = 'ask'; draw(); say(`のこりの 1えんだまは ${s - 10}まい。ぜんぶで なんえん？`); }, 2600);
+      } else draw();
+    });
+    if (phase === 'act' && LN.got === 0)
+      say(LN.ri === 0 ? `1えんだまが ${a}まい と ${b}まい。10まい あつめると、10えんだま 1まいに かえられるよ。タッチして はこに いれよう`
+                      : `こんどは ${a}まい と ${b}まい。10まい あつめて、10えんだまに こうかん しよう`);
+  }
+
   if (L.type === 'line20'){
     // 10を こえる かずのせん：a の すこし まえから 11こ ぶん だけ みせる。10 の めもりは ふとく
     const w = a - 2, need = 10 - a, X = n => (n - w) * 80 + 40;
@@ -898,6 +931,8 @@ function draw(){
       ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div>${b} <span class="plus">+</span> ${a} = ${s}</div></div>`
       : L.type === 'teen'
       ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div style="font-size:40px">${s} は 10 と ${b}</div></div>`
+      : L.type === 'coin'
+      ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div style="font-size:40px">10えん と ${s-10}えん で ${s}えん</div></div>`
       : L.type === 'mk10' || L.type === 'line20'
       ? `<div class="eq ck num pop"><span>${a}</span><span class="plus">+</span><span class="cb"><span>${b}</span>${CHERRY(10-a, b-(10-a))}</span><span>=</span><span>${s}</span></div>`
       : `<div class="eq num pop">${a}<span class="plus">+</span>${b}<span>=</span>${s}</div>`;
@@ -913,6 +948,7 @@ function eqText(){
   if (t === 'line')  return `${a} から ${b} すすむと ${s}。${tail}`;
   if (t === 'swap')  return `いれかえても ぜんぶで ${s}こ。${a} たす ${b} と、${b} たす ${a} は、おなじ こたえ だね`;
   if (t === 'teen')  return `10 と ${b} で ${s}。${s} は、10の はこ ひとつ と ${b}こ だね`;
+  if (t === 'coin')  return `1えんだま 10まいで、10えんだま 1まい。10えん と ${s-10}えん で ${s}えん。しきで かくと、${a} たす ${b} は ${s}`;
   if (t === 'line20') return `${a} から ${10-a} すすんで 10。10 から ${b-(10-a)} すすんで ${s}。しきで かくと、${a} たす ${b} は ${s}`;
   if (t === 'mk10')  return `${a} と ${10-a} で 10。10 と ${b-(10-a)} で ${s}。しきで かくと、${a} たす ${b} は ${s}`;
   if (t === 'frame') return `${a} と ${b} で 10。うえの れつも したの れつも 5こずつ だね`;
