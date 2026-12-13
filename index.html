@@ -72,7 +72,7 @@ button{font-family:inherit;color:inherit;border:none;background:none;padding:0;c
 .dcards.many{gap:8px}
 .dcards.many .dv{width:124px;justify-content:flex-end;padding-bottom:8px}
 .dcards.many .dv .no{font-size:24px;margin-top:0}
-.dcards.many .dv .ds{font-size:13px;line-height:1.2}
+.dcards.many .dv .ds{font-size:16px;line-height:1.2}
 .dcards.many .dv .pic{height:34px}
 .dcards.many .dv .pic svg{max-width:90px;max-height:34px}
 .dcards.many .dv .tg{font-size:12px;padding:0 6px;top:5px;right:6px}
@@ -87,7 +87,7 @@ button{font-family:inherit;color:inherit;border:none;background:none;padding:0;c
 .dv .pp{position:absolute;left:12px;top:12px;display:flex;gap:5px}
 .dv .pp i{width:14px;height:14px;border-radius:50%;border:2px solid var(--kid)}
 .dv .pp i.f{background:var(--kid)}
-.mh .rule{font-size:15px;color:var(--sub);font-weight:700;margin-left:auto;margin-right:40px}
+.mh .rule{font-size:17px;color:var(--sub);font-weight:700;margin-left:auto;margin-right:40px}
 .mh,.mh small,.mh .td,.mh .rule{white-space:nowrap}
 .mh .td{display:flex;align-items:center;gap:4px;font-size:18px;color:var(--sub)}
 .cat{width:280px;height:260px;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:38px;font-weight:800}
@@ -269,6 +269,8 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .choice.hc.h3{width:290px;font-size:46px}
 .dgt{display:flex;align-items:center;background:#2d3142;border-radius:20px;padding:12px 20px;color:#fff;font-size:88px;font-weight:800;line-height:1}
 .dgt .dp{width:130px;height:116px;display:flex;align-items:center;justify-content:center;color:#fff;font:inherit;border-radius:14px}
+.dgt span.dp:first-child{justify-content:flex-end;padding-right:4px}
+.dgt span.dp:last-child{justify-content:flex-start;padding-left:4px}
 .dgt button.dp{background:#ffffff14;box-shadow:inset 0 0 0 2px #ffffff40}
 .dgt button.dp.on{background:#ffffff30}
 .dgt .dl{font-size:26px;text-align:center;color:#2d3142;font-weight:800;height:34px}
@@ -421,8 +423,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.20.0';
+const VERSION = '0.20.1';
 const NOTES = [
+  ['0.20.1', 'とけい ドリルで おなじ じかんが つづかないように したよ。カードの もじを おおきく したよ。'],
   ['0.20.0', 'とけい の ドリルが できたよ。ごうかく するたびに とけいの すうじが へるよ。'],
   ['0.19.1', 'とけい の せつめいが とけいに かさならないように したよ。'],
   ['0.19.0', 'とけい まなぶ5「なんぷん」と まなぶ6「24じかん」が できたよ。'],
@@ -740,11 +743,13 @@ let doneMode = 'drill', lastLesson = 0;
 // ---- ③' とけい の ドリル ----
 let crun = null, nextCLv = 0;
 // 1もん つくる：html（とけい）、q（もんだい）、ch（[もじ, せいかい?]）、hint（まちがえた とき）
-function makeCQ(k, st){
+function makeCQ(k, st, avoid=[]){
   const r = (lo, hi) => lo + Math.floor(Math.random()*(hi-lo+1)), nums = st === 0 ? true : st === 1 ? '4' : false;
   const nx = h => h % 12 + 1, pv = h => (h + 10) % 12 + 1;
   const ana = (h, m, sun) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px">${sun ? `<div class="sunb">${SUN(40)}ごご</div>` : ''}${CLOCKFACE(h, m, sun ? 270 : 310, false, false, nums)}</div>`;
-  let h = r(1, 12), m = 0, ch, q = 'この とけいは なんじ？', hint, html = null, dg = false;
+  let h, m = 0, ch;
+  do { h = r(1, 12); } while (avoid.includes(h));
+  let q = 'この とけいは なんじ？', hint, html = null, dg = false;
   if (k === 'hour'){ ch = [[`${pv(h)}じ`], [`${h}じ`, 1], [`${nx(h)}じ`]]; hint = 'みじかい はりが さしている すうじを みよう'; }
   else if (k === 'half'){ m = r(0, 1) * 30;
     ch = m ? [[`${h}じ`], [`${h}じはん`, 1], [`${nx(h)}じはん`]] : [[`${pv(h)}じはん`], [`${h}じ`, 1], [`${h}じはん`]];
@@ -760,24 +765,24 @@ function makeCQ(k, st){
     ch = [[`${h}じ${wn}${FUN(wn)}`], [`${h}じ${m}${FUN(m)}`, 1], [`${h}じ${wc}${FUN(wc)}`]];
     hint = 'ながい はりの まえの すうじ から めもりを かぞえよう'; }
   else {   // h24：19:00 → ごご なんじ、または ごご の とけい → 24じかん
-    h = r(1, 11);
+    do { h = r(1, 11); } while (avoid.includes(h));
     if (r(0, 1)){ const H = h + 12; html = DIGI(H, 0, false); q = `${H}じ は ごご なんじ？`; hint = '12 を ひいてみよう。13じ が ごご1じ';
-      ch = [h, H % 10, h + 2, h - 2, h + 1].filter((x, i, a) => x >= 1 && x <= 12 && a.indexOf(x) === i).slice(0, 3).map(x => [`ごご${x}じ`, x === h ? 1 : 0]); }
+      ch = [h, H % 10, h + 2, h - 2, h + 1].filter((x, i, a) => x >= 1 && x <= 11 && a.indexOf(x) === i).slice(0, 3).map(x => [`ごご${x}じ`, x === h ? 1 : 0]); }
     else { html = ana(h, 0, true); dg = true; q = `ごご${h}じ は 24じかんで？`; hint = 'ごご は 12 を たすよ';
       ch = [[`${h}:00`], [`${h + 10}:00`], [`${h + 12}:00`, 1]]; }
   }
   for (let i = ch.length - 1; i > 0; i--){ const j = r(0, i); [ch[i], ch[j]] = [ch[j], ch[i]]; }
-  return {html: html || ana(h, m, false), q, ch, hint, dg, key: k + h + ':' + m + q};
+  return {html: html || ana(h, m, false), q, ch, hint, dg, h, key: k + h + ':' + m + q};
 }
 function startCDrill(lv){
-  crun = {kid:kid.id, level:lv, st:Math.min(passCount(lv, 'clock'), 2), topBefore:ctopOpen(), start:Date.now(), i:0, items:[], last:''};
+  crun = {kid:kid.id, level:lv, st:Math.min(passCount(lv, 'clock'), 2), topBefore:ctopOpen(), start:Date.now(), i:0, items:[], hs:[]};
   $('prog').innerHTML = '';
   $('cProg').innerHTML = '<div class="dot"></div>'.repeat(N_Q);
   drawVoice(); show('cdrill'); showCQ();
 }
 function showCQ(){
-  let q; do { q = makeCQ(CLEVELS[crun.level].k, crun.st); } while (q.key === crun.last);
-  crun.last = q.key; crun.q = q;
+  const q = makeCQ(CLEVELS[crun.level].k, crun.st, crun.hs.slice(-4));
+  crun.hs.push(q.h); crun.q = q;
   $('cClk').innerHTML = q.html; $('cTxt').textContent = q.q; $('cMsg').textContent = '';
   $('cSt').textContent = `だん${crun.level+1}「${CLEVELS[crun.level].d}」　${NUM_ST[crun.st]}`;
   $('cCh').innerHTML = q.ch.map(([t], j) => `<button class="choice ${q.dg ? 'dgc' : 'hc h3'} btn3d num" data-cc="${j}">${t}</button>`).join('');
