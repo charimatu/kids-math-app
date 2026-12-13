@@ -425,8 +425,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.21.1';
+const VERSION = '0.21.2';
 const NOTES = [
+  ['0.21.2', 'とけいの ながい はりと みじかい はりの ちがいを わかりやすく したよ。こえを さいごまで きいてから つぎに すすむように したよ。'],
   ['0.21.1', 'ドリルの カードの まるが もじに かからないように したよ。'],
   ['0.21.0', 'こえの ファイルが あれば、その こえで よむ しくみを いれたよ（なければ いままでの こえ）。'],
   ['0.20.1', 'とけい ドリルで おなじ じかんが つづかないように したよ。カードの もじを おおきく したよ。'],
@@ -859,16 +860,31 @@ function tts(t){
   const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.9;
   speechSynthesis.speak(u);
 }
+// こえ ファイルは さいごまで きかせる：say() は いま なっている こえの おわり（ended）を まってから つぎを ならす。
+// タッチで よぶ speak() は いままでどおり すぐ きりかえる（まちの れつも けす）
+let vq = [];
+function vplay(t){
+  const f = VIDX && VIDX[fnv(t)];
+  if (f){ const a = new Audio('voice/' + f); curAudio = a;
+    a.onended = a.onerror = () => vnext(a);
+    a.play().catch(() => { if (curAudio === a){ curAudio = null; tts(t); vnext(null); } }); return; }
+  tts(t);
+}
+function vnext(a){ if (a && curAudio !== a) return; if (a) curAudio = null; while (vq.length && !curAudio) vplay(vq.shift()); }
 function speak(t, force){
   try{
     if (!force && !voiceOn()) return;
     stopSpeak();
-    const f = VIDX && VIDX[fnv(t)];
-    if (f){ const a = new Audio('voice/' + f); curAudio = a; a.play().catch(() => { if (curAudio === a){ curAudio = null; tts(t); } }); return; }
-    tts(t);
+    vplay(t);
   }catch(e){}
 }
-function stopSpeak(){ try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ try{ curAudio.pause(); }catch(e){} curAudio = null; } }
+function speakAfter(t){
+  try{
+    if (!voiceOn()) return;
+    if (curAudio && !curAudio.ended) vq.push(t); else speak(t);
+  }catch(e){}
+}
+function stopSpeak(){ vq = []; try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ try{ curAudio.onended = curAudio.onerror = null; curAudio.pause(); }catch(e){} curAudio = null; } }
 function speakQ(force){ const q = run.qs[run.i]; speak(`${q.a} たす ${q.b} は？`, force); }
 $('spkBtn').onclick = () => { if (run) speakQ(true); };
 
@@ -924,18 +940,18 @@ const COIN1 = (sz=56) => `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40">
 const COIN10 = (sz=56) => `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#8a5a35" stroke="#6b4426" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#a87650" stroke-width="1.2"/><text x="20" y="26.5" text-anchor="middle" font-size="16" font-weight="800" fill="#f6ead9">10</text></svg>`;
 const COIN_ICON = `<span style="display:flex;align-items:center;gap:6px">${COIN10(50)}${COIN1(36)}</span>`;
 // ---- とけい ----
-// はり：みじかくて ふとい ＝ 「じ」、ながくて ほそい ＝ 「ふん」。どちらも こい いろ（こどもの いろ・だいだい は つかわない）
+// はり：みじかくて ふとい ＝ 「じ」、ながくて ほそい ＝ 「ふん」。ながい はりは めもりの そとがわまで（v0.21.2：すうじの しろい まるを やめ、はりの うえに しろい ふちの すうじ）。どちらも こい いろ（こどもの いろ・だいだい は つかわない）
 const JI_YOMI = ['れいじ','いちじ','にじ','さんじ','よじ','ごじ','ろくじ','しちじ','はちじ','くじ','じゅうじ','じゅういちじ','じゅうにじ','じゅうさんじ','じゅうよじ','じゅうごじ','じゅうろくじ','じゅうしちじ','じゅうはちじ','じゅうくじ','にじゅうじ','にじゅういちじ','にじゅうにじ','にじゅうさんじ','にじゅうよじ'];
 function CLOCKSVG(h, m, sz, nums=true, mins=false){
   const R = 100, pt = (deg, r) => [Math.sin(deg*Math.PI/180)*r, -Math.cos(deg*Math.PI/180)*r];
   let t = '';
   for (let i = 0; i < 60; i++){ const [x1,y1] = pt(i*6, 92), [x2,y2] = pt(i*6, i%5 ? 87 : 82); t += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%5?'#b9bfc8':'#556'}" stroke-width="${i%5?1.5:3}"/>`; }
-  const nm = nums ? Array.from({length:12},(_,i)=>{ if (nums === '4' && (i+1) % 3) return ''; const [x,y] = pt((i+1)*30, 68); return `<circle cx="${x}" cy="${y}" r="17" fill="#fff"/><text x="${x}" y="${y+10}" text-anchor="middle" font-size="28" font-weight="800" fill="#2d3142" stroke="#fff" stroke-width="5" paint-order="stroke">${i+1}</text>`; }).join('') : '';
+  const nm = nums ? Array.from({length:12},(_,i)=>{ if (nums === '4' && (i+1) % 3) return ''; const [x,y] = pt((i+1)*30, 68); return `<text x="${x}" y="${y+10}" text-anchor="middle" font-size="28" font-weight="800" fill="#2d3142" stroke="#fff" stroke-width="5" paint-order="stroke">${i+1}</text>`; }).join('') : '';
   const V = mins ? 132 : 105;
   const mn = mins ? Array.from({length:12},(_,i)=>{ const [x,y] = pt(i*30, 118); return `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="17" font-weight="700" fill="#7a8090">${i*5||60}</text>`; }).join('') : '';
   return `<svg width="${sz}" height="${sz}" viewBox="${-V} ${-V} ${2*V} ${2*V}">${mn}<circle r="${R}" fill="#fff" stroke="#556" stroke-width="6"/>${t}
-    <g class="hh" style="transform:rotate(${(h%12)*30 + m*0.5}deg);transition:transform .5s ease"><rect x="-6" y="-52" width="12" height="60" rx="6" fill="#3b4252"/></g>
-    <g class="mh" style="transform:rotate(${m*6}deg);transition:transform 1s ease"><rect x="-3" y="-82" width="6" height="90" rx="3" fill="#3b4252"/></g>
+    <g class="hh" style="transform:rotate(${(h%12)*30 + m*0.5}deg);transition:transform .5s ease"><rect x="-7" y="-40" width="14" height="48" rx="7" fill="#3b4252"/></g>
+    <g class="mh" style="transform:rotate(${m*6}deg);transition:transform 1s ease"><rect x="-2.5" y="-90" width="5" height="98" rx="2.5" fill="#3b4252"/></g>
     ${nm}<circle r="8" fill="#3b4252"/></svg>`;
 }
 // すうじを ボタンに した 大きな とけい（ゆびで おせる 大きさ）
@@ -996,7 +1012,7 @@ function startRound(){
 }
 // v＝こえ だけ ちがう よみかたに するとき（とけい：がめんは 4じ、こえは よじ）
 let lastV = '';
-function say(t, v){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); lastV = v || t; speak(lastV); }
+function say(t, v){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); lastV = v || t; speakAfter(lastV); }
 // 「◯じ」を こえ の よみかたに（よじ・しちじ・くじ）
 const jiV = t => t
   .replace(/(\d+):(\d\d)/g, (x, h, m) => JI_YOMI[+h] + (+m ? ' ' + FUN_YOMI(+m) : ''))

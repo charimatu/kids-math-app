@@ -1,5 +1,5 @@
 // オフライン用（Service Worker）。版を上げたら CACHE の名前も変える。
-const CACHE = 'kids-math-v0.21.1';
+const CACHE = 'kids-math-v0.21.2';
 // こえ ファイル（VOICEVOX）は べつの 保存場所。ファイル名が 文の ハッシュなので 中身は かわらない → 版を 上げても 消さない
 const VCACHE = 'kids-math-voice';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
