@@ -425,8 +425,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.21.2';
+const VERSION = '0.21.3';
 const NOTES = [
+  ['0.21.3', 'こえの とちゅうで ボタンを おしたら、すぐ つぎの こえに なるように したよ。'],
   ['0.21.2', 'とけいの ながい はりと みじかい はりの ちがいを わかりやすく したよ。こえを さいごまで きいてから つぎに すすむように したよ。'],
   ['0.21.1', 'ドリルの カードの まるが もじに かからないように したよ。'],
   ['0.21.0', 'こえの ファイルが あれば、その こえで よむ しくみを いれたよ（なければ いままでの こえ）。'],
@@ -878,10 +879,13 @@ function speak(t, force){
     vplay(t);
   }catch(e){}
 }
+// タッチ（click）の すぐあとに よばれた say() は またせない（＋1ぷん など。v0.21.2 実機で まなぶ5 が またされた）
+let tapAt = -1e9;
+document.addEventListener('click', () => { tapAt = performance.now(); }, true);
 function speakAfter(t){
   try{
     if (!voiceOn()) return;
-    if (curAudio && !curAudio.ended) vq.push(t); else speak(t);
+    if (curAudio && !curAudio.ended && performance.now() - tapAt > 100) vq.push(t); else speak(t);
   }catch(e){}
 }
 function stopSpeak(){ vq = []; try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ try{ curAudio.onended = curAudio.onerror = null; curAudio.pause(); }catch(e){} curAudio = null; } }
