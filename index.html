@@ -43,6 +43,7 @@ button{font-family:inherit;color:inherit;border:none;background:none;padding:0;c
   box-shadow:inset 0 3px 0 #fff6,inset 0 -6px 0 #0002,0 8px 0 #0003;transition:transform .06s}
 .kid:active{transform:translateY(6px);box-shadow:inset 0 3px 0 #fff6,inset 0 -4px 0 #0002,0 2px 0 #0003}
 .ver{position:absolute;left:20px;bottom:16px;font-size:16px;color:#aab;padding:10px 6px}
+.vcredit{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-size:15px;color:#99a;pointer-events:none}
 .lock{position:absolute;right:24px;bottom:20px;display:flex;align-items:center;gap:8px;color:#889;font-size:20px;
   border:2px solid #ccd;border-radius:14px;padding:8px 14px;height:44px}
 
@@ -305,6 +306,7 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
     <div class="title">だれが やる？</div>
     <div class="kids" id="kidBtns"></div>
     <button class="ver" id="verBtn"></button>
+    <div class="vcredit" id="vCredit"></div>
     <button class="lock" id="lockBtn">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#889" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>おうちのひと
     </button>
@@ -423,8 +425,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.20.1';
+const VERSION = '0.21.0';
 const NOTES = [
+  ['0.21.0', 'こえの ファイルが あれば、その こえで よむ しくみを いれたよ（なければ いままでの こえ）。'],
   ['0.20.1', 'とけい ドリルで おなじ じかんが つづかないように したよ。カードの もじを おおきく したよ。'],
   ['0.20.0', 'とけい の ドリルが できたよ。ごうかく するたびに とけいの すうじが へるよ。'],
   ['0.19.1', 'とけい の せつめいが とけいに かさならないように したよ。'],
@@ -756,7 +759,7 @@ function makeCQ(k, st, avoid=[]){
     hint = m ? 'ながい はりが 6 なら はん。みじかい はりが すぎた すうじを みよう' : 'ながい はりが 12 なら ちょうど'; }
   else if (k === 'digi'){ m = r(0, 1) * 30; dg = true; q = 'デジタルで いうと どれ？';
     ch = m ? [[`${h}:00`], [`${h}:30`, 1], [`${nx(h)}:30`]] : [[`${pv(h)}:30`], [`${h}:00`, 1], [`${h}:30`]];
-    hint = '：の まえは じ（みじかい はり）、うしろは ふん（ながい はり）'; }
+    hint = '：の まえは じ で みじかい はり、うしろは ふん で ながい はり'; }
   else if (k === 'five'){ m = r(1, 11) * 5; q = 'なんじ なんぷん？';
     ch = [[`${h}じ${m/5}${FUN(m/5)}`], [`${h}じ${m}${FUN(m)}`, 1], [`${nx(h)}じ${m}${FUN(m)}`]];
     hint = 'ながい はりは 5、10、15… と かぞえよう'; }
@@ -843,16 +846,28 @@ document.querySelectorAll('[data-vsw]').forEach(b => b.onclick = () => {
   if (!voiceOn()) stopSpeak();
 });
 // force＝「もういちど よむ」ボタン（声がオフでも読む）
+// こえ ファイル（VOICEVOX）：voice/index.json に ある 文は その ファイルで、ない 文は たんまつの よみあげで よむ。
+// ファイル名は よむ 文の FNV-1a ハッシュ（tests/voicelist.js と おなじ）。文が かわれば ファイルも かわる
+let VIDX = null, VCREDIT = '', curAudio = null;
+const fnv = t => { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(t)){ h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+if (location.protocol !== 'file:')
+  fetch('voice/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.files){ VIDX = j.files; VCREDIT = j.credit || ''; drawCredit(); } }).catch(() => {});
+function drawCredit(){ const n = VIDX ? Object.keys(VIDX).length : 0; $('vCredit').textContent = n ? `こえ：${VCREDIT}` : ''; }
+function tts(t){
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
 function speak(t, force){
   try{
-    if (!('speechSynthesis' in window)) return;
     if (!force && !voiceOn()) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.9;
-    speechSynthesis.speak(u);
+    stopSpeak();
+    const f = VIDX && VIDX[fnv(t)];
+    if (f){ const a = new Audio('voice/' + f); curAudio = a; a.play().catch(() => { if (curAudio === a){ curAudio = null; tts(t); } }); return; }
+    tts(t);
   }catch(e){}
 }
-function stopSpeak(){ try{ speechSynthesis.cancel(); }catch(e){} }
+function stopSpeak(){ try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ try{ curAudio.pause(); }catch(e){} curAudio = null; } }
 function speakQ(force){ const q = run.qs[run.i]; speak(`${q.a} たす ${q.b} は？`, force); }
 $('spkBtn').onclick = () => { if (run) speakQ(true); };
 
@@ -979,15 +994,17 @@ function startRound(){
   draw();
 }
 // v＝こえ だけ ちがう よみかたに するとき（とけい：がめんは 4じ、こえは よじ）
-function say(t, v){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); speak(v || t); }
+let lastV = '';
+function say(t, v){ $('lnTxt').innerHTML = t.split('。').filter(Boolean).map((x,i,a) => `<span>${x}${i<a.length-1||t.endsWith('。')?'。':''}</span>`).join(''); lastV = v || t; speak(lastV); }
 // 「◯じ」を こえ の よみかたに（よじ・しちじ・くじ）
 const jiV = t => t
   .replace(/(\d+):(\d\d)/g, (x, h, m) => JI_YOMI[+h] + (+m ? ' ' + FUN_YOMI(+m) : ''))
   .replace(/(\d+)じ(\d+)[ふぷ]ん/g, (x, h, m) => JI_YOMI[+h] + ' ' + FUN_YOMI(+m))
   .replace(/(\d+)じ/g, (x, n) => JI_YOMI[+n] || x)
   .replace(/(\d+)[ふぷ]ん/g, (x, m) => FUN_YOMI(+m))
-  .replace(/\b00\b/g, 'ぜろぜろ');
-$('lnSpk').onclick = () => speak($('lnTxt').textContent, true);
+  .replace(/\b00\b/g, 'ぜろぜろ')
+  .replace(/：/g, 'てんてん').replace(/＋/g, 'ぷらす ').replace(/−/g, 'まいなす ');
+$('lnSpk').onclick = () => speak(lastV || $('lnTxt').textContent, true);
 
 function draw(){
   const L = LN.list[LN.i], {a,b,s,phase} = LN, sc = $('lnScene'), act = $('lnAct');
@@ -1372,7 +1389,7 @@ function draw(){
           const q = LN.ri === 0 ? `${b}じ は、ごご なんじ？` : `ごご${b - 12}じ は、24じかんで どれ？`; sv(q); }, 6000);
       };
       if (!LN.tapped){
-        const t = LN.ri === 0 ? `おひるの 12じの あとは、また 1じ から（ごご）。ごご${a}じ に 12 を たしてみよう`
+        const t = LN.ri === 0 ? `12じの あとは また 1じ から、これが ごご。ごご${a}じ に 12 を たしてみよう`
                               : `こんどは ごご${a}じ。12 を たしてみよう`;
         sv(t);
       }
@@ -1712,7 +1729,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(ok => { DB.meta.persist = ok; save(DB); }).catch(() => {}); }catch(e){}
 
 // テスト用
-window.__km = {get db(){return DB;}, get run(){return run;}, get ln(){return LN;}, get crun(){return crun;}};
+window.__km = {get vidx(){return VIDX;}, fnv, get db(){return DB;}, get run(){return run;}, get ln(){return LN;}, get crun(){return crun;}};
 </script>
 </body>
 </html>
