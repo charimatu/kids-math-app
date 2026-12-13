@@ -425,8 +425,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.21.3';
+const VERSION = '0.21.4';
 const NOTES = [
+  ['0.21.4', 'たしざんの もんだいを よむ こえの じゅんびを したよ。'],
   ['0.21.3', 'こえの とちゅうで ボタンを おしたら、すぐ つぎの こえに なるように したよ。'],
   ['0.21.2', 'とけいの ながい はりと みじかい はりの ちがいを わかりやすく したよ。こえを さいごまで きいてから つぎに すすむように したよ。'],
   ['0.21.1', 'ドリルの カードの まるが もじに かからないように したよ。'],
@@ -889,7 +890,14 @@ function speakAfter(t){
   }catch(e){}
 }
 function stopSpeak(){ vq = []; try{ speechSynthesis.cancel(); }catch(e){} if (curAudio){ try{ curAudio.onended = curAudio.onerror = null; curAudio.pause(); }catch(e){} curAudio = null; } }
-function speakQ(force){ const q = run.qs[run.i]; speak(`${q.a} たす ${q.b} は？`, force); }
+// たしざんの もんだい：こえ ファイルは ぶひん「3」「たす」「4 は？」を つないで ならす（ちゃりさんが ききくらべて きめた。ぶひんは 1〜10 の 21こ）。
+// ぶひんが そろって いなければ、1ぶんで たんまつの よみあげ
+function speakQ(force){
+  const q = run.qs[run.i], parts = [String(q.a), 'たす', `${q.b} は？`];
+  if (!force && !voiceOn()) return;
+  if (VIDX && parts.every(t => VIDX[fnv(t)])){ try{ stopSpeak(); vplay(parts[0]); vq.push(parts[1], parts[2]); }catch(e){} return; }
+  speak(`${q.a} たす ${q.b} は？`, force);
+}
 $('spkBtn').onclick = () => { if (run) speakQ(true); };
 
 // ---- ⑦ まなぶ（考え方の導入） ----
