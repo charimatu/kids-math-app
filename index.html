@@ -263,6 +263,7 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .hrb{position:absolute;width:54px;height:54px;border-radius:50%}
 .hrb:active{background:#0001}
 .choice.hc{width:170px;font-size:52px}
+.choice.hc.h2{width:250px}
 .eq2{display:flex;flex-direction:column;gap:0;font-size:60px;line-height:1.1}
 .plate{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:4px;justify-content:center;align-content:center}
 .plate .tapme{width:64px;height:64px}
@@ -388,8 +389,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.16.1';
+const VERSION = '0.17.0';
 const NOTES = [
+  ['0.17.0', 'とけい まなぶ2「なんじはん」が できたよ。'],
   ['0.16.1', 'とけい の 2もんめの はじめの せつめいを なおしたよ。'],
   ['0.16.0', 'とけい の べんきょうが はじまったよ。まなぶ1「なんじ」。'],
   ['0.15.0', 'ドリルに だん5〜7（こたえ 20まで）が ふえたよ。'],
@@ -770,7 +772,7 @@ function CLOCKSVG(h, m, sz, nums=true){
   const nm = nums ? Array.from({length:12},(_,i)=>{ const [x,y] = pt((i+1)*30, 68); return `<circle cx="${x}" cy="${y}" r="17" fill="#fff"/><text x="${x}" y="${y+10}" text-anchor="middle" font-size="28" font-weight="800" fill="#2d3142" stroke="#fff" stroke-width="5" paint-order="stroke">${i+1}</text>`; }).join('') : '';
   return `<svg width="${sz}" height="${sz}" viewBox="-105 -105 210 210"><circle r="${R}" fill="#fff" stroke="#556" stroke-width="6"/>${t}
     <g class="hh" style="transform:rotate(${(h%12)*30 + m*0.5}deg);transition:transform .5s ease"><rect x="-6" y="-52" width="12" height="60" rx="6" fill="#3b4252"/></g>
-    <g style="transform:rotate(${m*6}deg)"><rect x="-3" y="-82" width="6" height="90" rx="3" fill="#3b4252"/></g>
+    <g class="mh" style="transform:rotate(${m*6}deg);transition:transform 1s ease"><rect x="-3" y="-82" width="6" height="90" rx="3" fill="#3b4252"/></g>
     ${nm}<circle r="8" fill="#3b4252"/></svg>`;
 }
 // すうじを ボタンに した 大きな とけい（ゆびで おせる 大きさ）
@@ -782,8 +784,9 @@ function CLOCKFACE(h, m, sz, btns){
 const CLOCK_ICON = sz => CLOCKSVG(3, 0, sz, false);
 const CLESSONS = [
   {name:'なんじ', type:'hour', rounds:[[3,7],[9,2]]},   // [あわせる じ, よむ じ]
+  {name:'なんじはん', type:'half', rounds:[[3,8],[10,5]]},   // [a じ から はんに する, b じはん を よむ]
 ];
-const CLICON = [CLOCK_ICON(50)];
+const CLICON = [CLOCK_ICON(50), CLOCKSVG(3, 30, 50, false)];
 const LICON = [APL(60), BIRD(60), FROG(64), HAND('R',2,60,70), TF_ICON, SWAP_ICON, TEEN_ICON, MK10_ICON, LINE20_ICON, COIN_ICON];
 const LIST = {add: LESSONS, clock: CLESSONS};
 
@@ -1045,7 +1048,40 @@ function draw(){
                       : `いま ${a}こ。あと いくつで 10 かな？ ボールを タッチして、いっぱいに しよう`);
   }
 
-  if (phase === 'ask' && L.type !== 'hour'){
+  if (L.type === 'half'){
+    // とけい まなぶ2「なんじはん」：a じ の とけい。6 を タッチすると ながい はりが 6 へ（みじかい はりも すこし すすむ）。b じはん を よむ（3たく）
+    sc.innerHTML = phase === 'act' ? CLOCKFACE(a, LN.cur === 6 ? 30 : 0, 270, true) : CLOCKFACE(b, 30, 270, false);
+    sc.querySelectorAll('[data-hr]').forEach(e => e.onclick = () => {
+      if (LN.phase !== 'act' || LN.busy) return;
+      const n = +e.dataset.hr; LN.acted = true; LN.tapped = true;
+      if (n === 6){
+        LN.busy = true; LN.cur = 6;
+        sc.querySelector('.mh').style.transform = 'rotate(180deg)';
+        sc.querySelector('.hh').style.transform = `rotate(${(a % 12) * 30 + 15}deg)`;
+        const t1 = `${a}じはん！ ながい はりは 6。みじかい はりは ${a} と ${a % 12 + 1} の あいだ`;
+        setTimeout(() => { if (LN) say(t1, jiV(t1)); }, 1100);
+        setTimeout(() => { if (!LN) return; LN.busy = false; LN.phase = 'ask'; draw(); say('この とけいは なんじはん？', 'この とけいは なんじはん？'); }, 5600);
+      } else { speak(String(n)); setTimeout(() => { if (LN && LN.phase === 'act') say(`そこは ${n}。6 は、したの まんなか だよ`); }, 600); }
+    });
+    if (phase === 'act' && !LN.tapped)
+    { const t = LN.ri === 0 ? `いまは ${a}じ。ながい はりが 6 まで すすむと 「はん」。6 を タッチしよう`
+                            : `こんどは ${a}じ から ${a}じはん に しよう。ながい はりを 6 に`;
+      say(t, jiV(t)); }
+    if (phase === 'ask'){
+      const nx = b % 12 + 1, opts = [[`${b}じ`, 'm'], [`${b}じはん`, 'ok'], [`${nx}じはん`, 'n']];
+      act.innerHTML = opts.map(([t, k]) => `<button class="choice hc h2 btn3d num" data-ch="${k}">${t}</button>`).join('');
+      act.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => {
+        if (LN.phase !== 'ask') return;
+        const k = e.dataset.ch;
+        if (k === 'ok'){ LN.phase = 'eq'; draw(); speak('せいかい'); setTimeout(() => { if (LN) say(eqText(), jiV(eqText())); }, 900); return; }
+        LN.wrong++; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake');
+        const t = k === 'm' ? 'ながい はりを みてみよう。12 では なくて 6 だよ' : `みじかい はりは ${b} を すぎた ところ。まだ ${nx} には なっていないよ`;
+        say(t, jiV(t));
+      });
+    }
+  }
+
+  if (phase === 'ask' && L.type !== 'hour' && L.type !== 'half'){
     const ans = L.type === 'frame' ? b : s;
     const opts = new Set([ans]);
     for (const d of [-1,1,2,-2,3]){ if (opts.size >= 3) break; if (ans+d >= 1 && ans+d <= 20) opts.add(ans+d); }
@@ -1064,6 +1100,8 @@ function draw(){
       ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div style="font-size:40px">${s} は 10 と ${b}</div></div>`
       : L.type === 'hour'
       ? `<div class="eq num pop">${b}じ</div>`
+      : L.type === 'half'
+      ? `<div class="eq num pop">${b}じはん</div>`
       : L.type === 'coin'
       ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div style="font-size:40px">10えん と ${s-10}えん で ${s}えん</div></div>`
       : L.type === 'mk10' || L.type === 'line20'
@@ -1082,6 +1120,7 @@ function eqText(){
   if (t === 'swap')  return `いれかえても ぜんぶで ${s}こ。${a} たす ${b} と、${b} たす ${a} は、おなじ こたえ だね`;
   if (t === 'teen')  return `10 と ${b} で ${s}。${s} は、10の はこ ひとつ と ${b}こ だね`;
   if (t === 'hour')  return `ながい はりが 12、みじかい はりが ${b}。だから ${b}じ`;
+  if (t === 'half')  return `ながい はりが 6 で はん。みじかい はりは ${b} と ${b % 12 + 1} の あいだ。${b} を すぎたから ${b}じはん`;
   if (t === 'coin')  return `1えんだま 10まいで、10えんだま 1まい。10えん と ${s-10}えん で ${s}えん。しきで かくと、${a} たす ${b} は ${s}`;
   if (t === 'line20') return `${a} から ${10-a} すすんで 10。10 から ${b-(10-a)} すすんで ${s}。しきで かくと、${a} たす ${b} は ${s}`;
   if (t === 'mk10')  return `${a} と ${10-a} で 10。10 と ${b-(10-a)} で ${s}。しきで かくと、${a} たす ${b} は ${s}`;
