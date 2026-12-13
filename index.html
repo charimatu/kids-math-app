@@ -272,6 +272,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 .dgt .dl{font-size:26px;text-align:center;color:#2d3142;font-weight:800;height:34px}
 .dgbox{display:flex;flex-direction:column;align-items:center;gap:8px}
 .dglab{display:flex;gap:56px;font-size:28px;font-weight:800;color:#2d3142;height:36px}
+.mvb{width:220px;height:96px;font-size:44px;font-weight:800;border-radius:24px}
+.p12{width:220px;height:100px;font-size:56px;font-weight:800;color:#fff;background:#2d3142;border-radius:24px}
+.sunb{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:800;color:#2d3142}
 .choice.dgc{width:230px;background:#2d3142;color:#fff;font-size:60px}
 .eq2{display:flex;flex-direction:column;gap:0;font-size:60px;line-height:1.1}
 .plate{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:4px;justify-content:center;align-content:center}
@@ -398,8 +401,9 @@ table.lg td{padding:8px;border-bottom:1px solid #eef0f4}
 
 <script>
 'use strict';
-const VERSION = '0.18.0';
+const VERSION = '0.19.0';
 const NOTES = [
+  ['0.19.0', 'とけい まなぶ5「なんぷん」と まなぶ6「24じかん」が できたよ。'],
   ['0.18.0', 'とけい まなぶ3「デジタル」と まなぶ4「5ふんごと」が できたよ。'],
   ['0.17.0', 'とけい まなぶ2「なんじはん」が できたよ。'],
   ['0.16.1', 'とけい の 2もんめの はじめの せつめいを なおしたよ。'],
@@ -774,7 +778,7 @@ const COIN10 = (sz=56) => `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40"
 const COIN_ICON = `<span style="display:flex;align-items:center;gap:6px">${COIN10(50)}${COIN1(36)}</span>`;
 // ---- とけい ----
 // はり：みじかくて ふとい ＝ 「じ」、ながくて ほそい ＝ 「ふん」。どちらも こい いろ（こどもの いろ・だいだい は つかわない）
-const JI_YOMI = ['','いちじ','にじ','さんじ','よじ','ごじ','ろくじ','しちじ','はちじ','くじ','じゅうじ','じゅういちじ','じゅうにじ'];
+const JI_YOMI = ['れいじ','いちじ','にじ','さんじ','よじ','ごじ','ろくじ','しちじ','はちじ','くじ','じゅうじ','じゅういちじ','じゅうにじ','じゅうさんじ','じゅうよじ','じゅうごじ','じゅうろくじ','じゅうしちじ','じゅうはちじ','じゅうくじ','にじゅうじ','にじゅういちじ','にじゅうにじ','にじゅうさんじ','にじゅうよじ'];
 function CLOCKSVG(h, m, sz, nums=true, mins=false){
   const R = 100, pt = (deg, r) => [Math.sin(deg*Math.PI/180)*r, -Math.cos(deg*Math.PI/180)*r];
   let t = '';
@@ -794,6 +798,7 @@ function CLOCKFACE(h, m, sz, btns, mins=false){
   return `<div class="clk" style="width:${sz}px;height:${sz}px">${CLOCKSVG(h, m, sz, true, mins)}${b}</div>`;
 }
 const CLOCK_ICON = sz => CLOCKSVG(3, 0, sz, false);
+const SUN = (sz=56) => `<svg width="${sz}" height="${sz}" viewBox="-30 -30 60 60">${Array.from({length:8},(_,i)=>`<rect x="-2.5" y="-28" width="5" height="9" rx="2.5" fill="#f0a23a" transform="rotate(${i*45})"/>`).join('')}<circle r="15" fill="#f6b84b" stroke="#e08f2a" stroke-width="2"/></svg>`;
 // デジタル：8:30（じ は 0 を つけない）。btn＝まえ と うしろ を ボタンに
 const MM = m => String(m).padStart(2, '0');
 const DIGI = (h, m, btn) => `<div class="dgt num">${btn ? `<button class="dp" data-dg="h">${h}</button>` : `<span class="dp">${h}</span>`}<span>:</span>${btn ? `<button class="dp" data-dg="m">${MM(m)}</button>` : `<span class="dp">${MM(m)}</span>`}</div>`;
@@ -807,8 +812,10 @@ const CLESSONS = [
   {name:'なんじはん', type:'half', rounds:[[3,8],[10,5]]},   // [a じ から はんに する, b じはん を よむ]
   {name:'デジタル', type:'digi', rounds:[[[3,0],[8,30]],[[10,30],[5,0]]]},   // [[みる じ,ふん], [よむ じ,ふん]]
   {name:'5ふんごと', type:'five', rounds:[[[2,20],[7,45]],[[9,10],[4,15]]]},   // [[あわせる じ,ふん], [よむ じ,ふん]]
+  {name:'なんぷん', type:'min', rounds:[[[7,20,23],[4,38]],[[10,50,54],[2,17]]]},   // [[じ, はじめの ふん, あわせる ふん], [よむ じ,ふん]]
+  {name:'24じかん', type:'h24', rounds:[[3,19],[6,16]]},   // [ごご a じ に 12 を たす, よむ（1もんめ：19じ→ごご なんじ、2もんめ：ごご4じ→24じかん）]
 ];
-const CLICON = [CLOCK_ICON(50), CLOCKSVG(3, 30, 50, false), `<span class="num" style="background:#2d3142;color:#fff;border-radius:8px;padding:6px 8px;font-size:26px;font-weight:800;line-height:1">8:30</span>`, CLOCKSVG(2, 20, 50, false)];
+const CLICON = [CLOCK_ICON(50), CLOCKSVG(3, 30, 50, false), `<span class="num" style="background:#2d3142;color:#fff;border-radius:8px;padding:6px 8px;font-size:26px;font-weight:800;line-height:1">8:30</span>`, CLOCKSVG(2, 20, 50, false), CLOCKSVG(7, 23, 50, false), `<span class="num" style="background:#2d3142;color:#fff;border-radius:8px;padding:6px 8px;font-size:24px;font-weight:800;line-height:1">15:00</span>`];
 const LICON = [APL(60), BIRD(60), FROG(64), HAND('R',2,60,70), TF_ICON, SWAP_ICON, TEEN_ICON, MK10_ICON, LINE20_ICON, COIN_ICON];
 const LIST = {add: LESSONS, clock: CLESSONS};
 
@@ -837,7 +844,7 @@ function startLesson(i){
 }
 function startRound(){
   const [a,b] = LN.list[LN.i].rounds[LN.ri];
-  Object.assign(LN, {a, b, s:a+b, phase:'act', st:0, swapped:false, okNow:false, moving:false, ra:a, rb:b, taken:new Set(), got:0, pos:a, hops:0, R:0, Lh:0, ten:false, cur:12, tapped:false, dg:{}});
+  Object.assign(LN, {a, b, s:a+b, phase:'act', st:0, swapped:false, okNow:false, moving:false, ra:a, rb:b, taken:new Set(), got:0, pos:a, hops:0, R:0, Lh:0, ten:false, cur:12, tapped:false, dg:{}, cm:null, p12:false});
   draw();
 }
 // v＝こえ だけ ちがう よみかたに するとき（とけい：がめんは 4じ、こえは よじ）
@@ -1176,7 +1183,83 @@ function draw(){
     }
   }
 
-  if (phase === 'ask' && L.type !== 'hour' && L.type !== 'half' && L.type !== 'digi' && L.type !== 'five'){
+  if (L.type === 'min'){
+    // とけい まなぶ5「なんぷん」：ちいさい めもり 1つ ＝ 1ぷん。＋1ぷん で ながい はりを すすめる → b を よむ（3たく）
+    const [h, m0, g] = a, [bh, bm] = b, sv = (t, v) => say(t, v || jiV(t));
+    if (LN.cm == null) LN.cm = m0;
+    sc.innerHTML = phase === 'act' ? CLOCKFACE(h, LN.cm, 320, false, true) : CLOCKFACE(bh, bm, 300, false, true);
+    if (phase === 'act'){
+      act.innerHTML = `<button class="choice mvb btn3d num" data-mv="-1">−1ぷん</button><button class="choice mvb btn3d num" data-mv="1">＋1ぷん</button>`;
+      act.querySelectorAll('[data-mv]').forEach(e => e.onclick = () => {
+        if (LN.phase !== 'act' || LN.busy) return;
+        const c = Math.max(m0, Math.min(59, LN.cm + +e.dataset.mv)); if (c === LN.cm) return;
+        LN.acted = true; LN.tapped = true; LN.cm = c;
+        sc.querySelector('.mh').style.transform = `rotate(${c * 6}deg)`;
+        sc.querySelector('.hh').style.transform = `rotate(${(h % 12) * 30 + c * 0.5}deg)`;
+        if (c === g){
+          LN.busy = true;
+          const t1 = `${h}じ${g}${FUN(g)}！ ${m0 / 5} で ${m0}${FUN(m0)}。そこから めもり ${g - m0}つで ${g}${FUN(g)}`;
+          sv(t1);
+          setTimeout(() => { if (!LN) return; LN.busy = false; LN.phase = 'ask'; draw(); say('この とけいは なんじ なんぷん？'); }, 6000);
+        } else sv(`${c}${FUN(c)}`);
+      });
+      if (!LN.tapped){
+        const t = LN.ri === 0 ? `ながい はりが ${m0 / 5} で ${m0}${FUN(m0)}。ちいさい めもり 1つが 1ぷん。＋1ぷん を おして ${h}じ${g}${FUN(g)} に しよう`
+                              : `こんどは ${h}じ${g}${FUN(g)}。${m0 / 5} は ${m0}${FUN(m0)}。そこから めもり いくつ？`;
+        sv(t);
+      }
+    }
+    if (phase === 'ask'){
+      const nn = Math.floor(bm / 5), base = nn * 5, k = bm % 5, wn = nn + 1, wc = base + 5 + k;
+      const opts = [[`${bh}じ${wn}${FUN(wn)}`, 'n'], [`${bh}じ${bm}${FUN(bm)}`, 'ok'], [`${bh}じ${wc}${FUN(wc)}`, 'c']];
+      act.innerHTML = opts.map(([t, k]) => `<button class="choice hc h3 btn3d num" data-ch="${k}">${t}</button>`).join('');
+      act.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => {
+        if (LN.phase !== 'ask') return;
+        const kk = e.dataset.ch;
+        if (kk === 'ok'){ LN.phase = 'eq'; draw(); speak('せいかい'); setTimeout(() => { if (LN) say(eqText(), jiV(eqText())); }, 900); return; }
+        LN.wrong++; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake');
+        sv(kk === 'n' ? `ながい はりは ${nn} と ${wn} の あいだ。すうじ ${nn} は ${base}${FUN(base)}。そこから めもりを かぞえよう`
+                      : `${wn} の ${base + 5}ふん から かぞえて いないかな？ ${nn} の ${base}${FUN(base)} から かぞえよう`);
+      });
+    }
+  }
+
+  if (L.type === 'h24'){
+    // とけい まなぶ6「24じかん」：おひるの 12じを すぎると また 1じ から。ごご の じ に 12 を たすと 24じかんの いいかた
+    const sv = (t, v) => say(t, v || jiV(t)), sunL = `<div class="sunb">${SUN(56)}ごご</div>`;
+    if (phase === 'act'){
+      sc.innerHTML = `<div style="display:flex;align-items:center;gap:40px"><div style="display:flex;flex-direction:column;align-items:center;gap:6px">${sunL}${CLOCKFACE(a, 0, 230, false)}</div><div class="dgbox">${DIGI(LN.p12 ? a + 12 : a, 0, false)}<div class="dglab">${LN.p12 ? '24じかん' : ''}</div></div></div>`;
+      act.innerHTML = LN.p12 ? '' : `<button class="p12 btn3d num" id="p12">＋12</button>`;
+      if (!LN.p12) $('p12').onclick = () => {
+        if (LN.phase !== 'act' || LN.busy) return;
+        LN.acted = true; LN.tapped = true; LN.p12 = true; LN.busy = true; draw();
+        sv(`ごご${a}じ は、${a} たす 12 で ${a + 12}じ。デジタルでは ${a + 12}:00`);
+        setTimeout(() => { if (!LN) return; LN.busy = false; LN.phase = 'ask'; draw();
+          const q = LN.ri === 0 ? `${b}じ は、ごご なんじ？` : `ごご${b - 12}じ は、24じかんで どれ？`; sv(q); }, 6000);
+      };
+      if (!LN.tapped){
+        const t = LN.ri === 0 ? `1にちは 24じかん。おひるの 12じを すぎると、また 1じ から かぞえるよ。これが ごご。ごご${a}じ に 12 を たしてみよう`
+                              : `こんどは ごご${a}じ。12 を たしてみよう`;
+        sv(t);
+      }
+    }
+    if (phase === 'ask'){
+      const r = b - 12;
+      sc.innerHTML = LN.ri === 0 ? DIGI(b, 0, false) : `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${sunL}${CLOCKFACE(r, 0, 225, false)}</div>`;
+      const opts = LN.ri === 0 ? [[`ごご${r - 2}じ`, 'x'], [`ごご${r}じ`, 'ok'], [`ごご${b % 10}じ`, 'd']]
+                               : [[`${r}:00`, 'x'], [`${r + 10}:00`, 'd'], [`${b}:00`, 'ok']];
+      act.innerHTML = opts.map(([t, k]) => `<button class="choice ${LN.ri === 0 ? 'hc h2' : 'dgc'} btn3d num" data-ch="${k}">${t}</button>`).join('');
+      act.querySelectorAll('[data-ch]').forEach(e => e.onclick = () => {
+        if (LN.phase !== 'ask') return;
+        const k = e.dataset.ch;
+        if (k === 'ok'){ LN.phase = 'eq'; draw(); speak('せいかい'); setTimeout(() => { if (LN) say(eqText(), jiV(eqText())); }, 900); return; }
+        LN.wrong++; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake');
+        sv(LN.ri === 0 ? `13じ が ごご1じ、14じ が ごご2じ… と かぞえてみよう` : k === 'x' ? `ごご は 12 を たすよ。${r} たす 12 は？` : `10 じゃ なくて 12 を たそう`);
+      });
+    }
+  }
+
+  if (phase === 'ask' && !['hour','half','digi','five','min','h24'].includes(L.type)){
     const ans = L.type === 'frame' ? b : s;
     const opts = new Set([ans]);
     for (const d of [-1,1,2,-2,3]){ if (opts.size >= 3) break; if (ans+d >= 1 && ans+d <= 20) opts.add(ans+d); }
@@ -1199,8 +1282,10 @@ function draw(){
       ? `<div class="eq num pop">${b}じはん</div>`
       : L.type === 'digi'
       ? `<div class="eq num pop" style="font-size:72px"><span style="background:#2d3142;color:#fff;border-radius:16px;padding:6px 22px">${b[0]}:${MM(b[1])}</span><span>＝</span><span>${b[0]}じ${b[1] ? 'はん' : ''}</span></div>`
-      : L.type === 'five'
+      : L.type === 'five' || L.type === 'min'
       ? `<div class="eq num pop" style="font-size:80px">${b[0]}じ${b[1]}${FUN(b[1])}</div>`
+      : L.type === 'h24'
+      ? `<div class="eq num pop" style="font-size:72px"><span>${LN.ri === 0 ? b + 'じ' : 'ごご' + (b - 12) + 'じ'}</span><span>＝</span><span>${LN.ri === 0 ? 'ごご' + (b - 12) + 'じ' : `<span style="background:#2d3142;color:#fff;border-radius:16px;padding:6px 22px">${b}:00</span>`}</span></div>`
       : L.type === 'coin'
       ? `<div class="eq eq2 num pop"><div>${a} <span class="plus">+</span> ${b} = ${s}</div><div style="font-size:40px">10えん と ${s-10}えん で ${s}えん</div></div>`
       : L.type === 'mk10' || L.type === 'line20'
@@ -1221,6 +1306,8 @@ function eqText(){
   if (t === 'hour')  return `ながい はりが 12、みじかい はりが ${b}。だから ${b}じ`;
   if (t === 'digi')  return b[1] ? `${b[0]}:30 は ${b[0]}じはん。ながい はりが 6 で 30ぷん だね` : `${b[0]}:00 は ${b[0]}じ ちょうど。うしろが 00 なら ちょうど だね`;
   if (t === 'five')  return `みじかい はりで ${b[0]}じ。ながい はりは すうじ ${b[1]/5} で ${b[1]}${FUN(b[1])}。だから ${b[0]}じ${b[1]}${FUN(b[1])}`;
+  if (t === 'min')   { const nn = Math.floor(b[1] / 5); return `ながい はりは ${nn} の ${nn * 5}${FUN(nn * 5)} から めもり ${b[1] % 5}つ。だから ${b[0]}じ${b[1]}${FUN(b[1])}`; }
+  if (t === 'h24')   return LN.ri === 0 ? `${b} から 12 を ひくと ${b - 12}。だから ${b}じ は ごご${b - 12}じ` : `ごご${b - 12}じ は、${b - 12} たす 12 で ${b}じ。デジタルでは ${b}:00`;
   if (t === 'half')  return `ながい はりが 6 で はん。みじかい はりは ${b} と ${b % 12 + 1} の あいだ。${b} を すぎたから ${b}じはん`;
   if (t === 'coin')  return `1えんだま 10まいで、10えんだま 1まい。10えん と ${s-10}えん で ${s}えん。しきで かくと、${a} たす ${b} は ${s}`;
   if (t === 'line20') return `${a} から ${10-a} すすんで 10。10 から ${b-(10-a)} すすんで ${s}。しきで かくと、${a} たす ${b} は ${s}`;
